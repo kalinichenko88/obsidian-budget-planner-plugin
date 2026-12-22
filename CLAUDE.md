@@ -34,7 +34,6 @@ Before a spec, a plan or the first edit of a new feature, read [`docs/ARCHITECTU
 
 - Path alias: `@/*` → `src/*`
 - Output format: CommonJS (required by Obsidian)
-- Svelte strict mode off; Prettier plugin handles Svelte formatting
 
 ## Testing
 
@@ -50,4 +49,4 @@ Tests live in `tests/` and co-located with source (`*.test.ts`). Uses Vitest + T
 
 ## CI/CD
 
-GitHub Actions runs lint, typecheck, and test in parallel on every push. Release workflow triggers on semver tag push (pattern `[0-9]*.[0-9]*.[0-9]*`) and verifies the tag is on master; [`docs/release-process.md` § Flow](docs/release-process.md#flow) gives the rest of its steps. `vite.config.js` derives minification and sourcemaps from Vite's `mode` (and pins `NODE_ENV=production` for it), so `npm run build` from a clean checkout reproduces the released `main.js` byte for byte no matter what the build environment presets — Obsidian's reviewer diffs its own build against the release asset. `npm run dev` opts into the dev build via `--mode development`. A release attaches only `main.js` and `manifest.json` because Obsidian's reviewer flags any other asset as unsupported.
+GitHub Actions runs lint, typecheck, and test in parallel on every push. Release workflow triggers on semver tag push (pattern `[0-9]*.[0-9]*.[0-9]*`) and verifies the tag is on master; the last paragraph of [`docs/release-process.md` § Flow](docs/release-process.md#flow) gives the rest of its steps. `vite.config.js` derives minification and sourcemaps from Vite's `mode` (and pins `NODE_ENV=production` for it), so `npm run build` from a clean checkout reproduces the released `main.js` byte for byte no matter what the build environment presets — Obsidian's reviewer diffs its own build against the release asset. `npm run dev` opts into the dev build via `--mode development`. A release attaches only `main.js` and `manifest.json` because Obsidian's reviewer flags any other asset as unsupported.
