@@ -36,8 +36,8 @@
         {/if}
       </div>
     </th>
-    <th
-      ><div class="wrapper">
+    <th>
+      <div class="wrapper">
         <span class="label">SUM:</span>
         <div>{moneyFormatter.format(rowsSum)}</div>
         {#if isUncheckedSumShown}

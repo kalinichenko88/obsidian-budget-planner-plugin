@@ -8,7 +8,7 @@ Budget Planner — transforms `budget` code blocks in Obsidian notes into intera
 
 ## Setup
 
-Requires Node.js >= 22. Install dependencies with `npm install`. For local development, symlink `dist/` into your Obsidian vault's `.obsidian/plugins/budget-planner/` directory.
+Requires Node.js >= 22.13. Install dependencies with `npm install`. For local development, symlink `dist/` into your Obsidian vault's `.obsidian/plugins/budget-planner/` directory.
 
 ## Commands
 
