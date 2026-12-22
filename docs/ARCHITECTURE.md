@@ -46,7 +46,7 @@ A widget must stay the same object while its block is in the note. The callbacks
 - `helpers/splitRowCells.ts` holds the rule of the `|` separator for the two directions.
 - `models/` holds the types that the parts share.
 
-The syntax of a block is in [features.md](features.md). `generateId` makes the ids of the rows and the categories. The ids are not written to the note, so each parse gives new ids. The one exception is the fixed id of the category that the parser makes for a block with no category line. The note holds an amount as a plain number.
+The syntax of a block is in [features.md](features.md). `generateId` makes the ids of the rows and the categories. The ids are not written to the note, so each parse gives new ids. The one exception is the fixed id of the group that the parser makes for the rows above the first category line. `formatBudget` writes no category line for that group while nothing comes before it. The note holds an amount as a plain number.
 
 **The UI** is in `ui/`. The folder name `componets` is a typo that the project keeps.
 

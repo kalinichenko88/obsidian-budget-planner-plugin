@@ -122,6 +122,14 @@ describe('BudgetCodeParser', () => {
     expect(rows).toHaveLength(2);
   });
 
+  test('should keep rows above the first category line as the first group', () => {
+    const code = '\t[ ] | Rent | 500\nFood:\n\t[ ] | Groceries | 300';
+    const result = new BudgetCodeParser(code).parse();
+
+    expect([...result.categories.values()]).toEqual([NO_CATEGORY_NAME, 'Food']);
+    expect(result.rows.get(NO_CATEGORY_ID)?.map((row) => row.name)).toEqual(['Rent']);
+  });
+
   test('should skip lines without pipe separator', () => {
     const code =
       'Income:\n\tSalary | 5000 | Monthly\nsome random text\nanother line\n\tRent | 1500';

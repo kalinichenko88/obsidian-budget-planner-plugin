@@ -1,4 +1,5 @@
 import type { TableStoreValues } from './models';
+import { NO_CATEGORY_NAME } from './BudgetCodeParser';
 import { escapeCell, type RowCells } from './helpers/splitRowCells';
 
 type Line = string | RowCells;
@@ -7,7 +8,13 @@ export function formatBudget(values: TableStoreValues): string {
   const lines: Line[] = [];
 
   values.categories.forEach((categoryName, categoryId) => {
-    lines.push(`${categoryName.replace(/:+$/, '')}:`.trim());
+    // Rows with nothing above them parse back into the no-category group,
+    // so that group needs no line of its own.
+    const isLeadingNoCategory = lines.length === 0 && categoryName === NO_CATEGORY_NAME;
+
+    if (!isLeadingNoCategory) {
+      lines.push(`${categoryName.replace(/:+$/, '')}:`.trim());
+    }
 
     for (const row of values.rows.get(categoryId) || []) {
       const line = {

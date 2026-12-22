@@ -66,14 +66,16 @@ export class BudgetCodeParser {
         comment: cells.comment,
       };
 
+      // Rows above the first category line form a group of their own. It is
+      // set before any category, so it stays the first entry.
+      if (categoryId === NO_CATEGORY_ID) {
+        this.categories.set(NO_CATEGORY_ID, NO_CATEGORY_NAME);
+      }
+
       const rows = this.rows.get(categoryId) || [];
       rows.push(row);
 
       this.rows.set(categoryId, rows);
-    }
-
-    if (this.rows.size > 0 && this.categories.size === 0) {
-      this.categories.set(NO_CATEGORY_ID, NO_CATEGORY_NAME);
     }
 
     return {
