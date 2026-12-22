@@ -37,7 +37,7 @@ npm run test       # Vitest
 
 ## Architecture
 
-The layers of the plugin, and how the table and the note stay in sync, are described in [CLAUDE.md](CLAUDE.md#architecture).
+The layers of the plugin, and how the table and the note stay in sync, are described in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Release
 
