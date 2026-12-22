@@ -1,10 +1,10 @@
 <script lang="ts">
   import { getContext, untrack } from 'svelte';
-  import { Component, MarkdownRenderer } from 'obsidian';
 
   import type { MarkdownContext } from '../../../../models';
   import { MARKDOWN_CONTEXT_KEY } from '../constants';
   import { moneyFormatter } from '../../../helpers/moneyFormatter';
+  import { renderMarkdown } from './renderMarkdown';
 
   import Icon from '../AddRow/Icon/Icon.svelte';
 
@@ -32,7 +32,6 @@
   let startValue: string | number = untrack(() => value);
   let inputElement: HTMLInputElement | null = $state(null);
   let containerEl: HTMLElement | null = $state(null);
-  let renderGeneration = 0;
   let linkFillsCell = $state(false);
 
   // Column width moves this answer, so measure on arrival, not after render.
@@ -100,47 +99,11 @@
   });
 
   $effect(() => {
-    const el = containerEl;
-    const source = valueDisplay;
-
-    if (!el || !md) {
+    if (!containerEl || !md) {
       return;
     }
 
-    // Render detached and swap. MarkdownRenderer.render is async; the token
-    // stops a slow render from landing on top of a newer one.
-    const token = ++renderGeneration;
-    const staging = document.createElement('div');
-
-    // One child per render, released by this effect's cleanup. Registering on
-    // the widget-lifetime component instead piles up a render child per edit,
-    // each still holding events bound to DOM already emptied out of the cell.
-    const child = md.component.addChild(new Component());
-
-    // render can throw synchronously rather than reject — a side-loaded build
-    // on an Obsidian older than the manifest floor has no such method at all.
-    const degrade = (): void => {
-      if (token === renderGeneration) {
-        el.setText(source);
-      }
-    };
-
-    try {
-      void MarkdownRenderer.render(md.info.app, source, staging, md.info.file?.path ?? '', child)
-        .then(() => {
-          if (token !== renderGeneration) {
-            return;
-          }
-          el.empty();
-          el.append(...staging.childNodes);
-        })
-        .catch(degrade);
-    } catch {
-      degrade();
-    }
-
-    // eslint-disable-next-line unicorn/prefer-dom-node-remove -- Obsidian's Component API, not a DOM node
-    return () => md.component.removeChild(child);
+    return renderMarkdown(containerEl, valueDisplay, md);
   });
 </script>
 

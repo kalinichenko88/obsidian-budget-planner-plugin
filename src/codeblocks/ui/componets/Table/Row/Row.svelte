@@ -1,11 +1,10 @@
 <script lang="ts">
-  import { getContext, untrack } from 'svelte';
+  import { getContext } from 'svelte';
   import { Menu } from 'obsidian';
 
   import type { TableRow, TableStateStore } from '../../../../models';
   import type { StoreActions } from '../actions';
   import { STORE_ACTIONS_CONTEXT_KEY, STORE_STATE_CONTEXT_KEY } from '../constants';
-  import { isRowsEqual } from './helpers';
 
   import Editable from '../Editable/Editable.svelte';
   import Icon from '../AddRow/Icon/Icon.svelte';
@@ -20,33 +19,11 @@
   const { selectRow, newCategory, newRow, deleteSelectedRow, updateRow, toggleEditing } =
     getContext<StoreActions>(STORE_ACTIONS_CONTEXT_KEY);
 
-  let checked = $state(untrack(() => row.checked));
-  let name = $state(untrack(() => row.name));
-  let amount = $state(untrack(() => row.amount));
-  let comment = $state(untrack(() => row.comment));
-
-  $effect(() => {
-    checked = row.checked;
-    name = row.name;
-    amount = row.amount;
-    comment = row.comment;
-  });
-
-  $effect(() => {
-    const updatingRow: TableRow = {
-      id: row.id,
-      checked,
-      name,
-      amount,
-      comment,
-    };
-
-    if (isRowsEqual(row, updatingRow)) {
-      return;
+  const setCell = <K extends 'name' | 'amount' | 'comment'>(key: K, value: TableRow[K]): void => {
+    if (row[key] !== value) {
+      updateRow({ ...row, [key]: value });
     }
-
-    updateRow(updatingRow);
-  });
+  };
 
   export const handleOnMenu = (event: MouseEvent): void => {
     event.preventDefault();
@@ -77,12 +54,12 @@
 
   export const handleOnCheckboxClick = (): void => {
     selectRow(null);
-    checked = !checked;
+    updateRow({ ...row, checked: !row.checked });
   };
 </script>
 
 <tr
-  class={['row', { selected: $tableState.selectedRowId === row.id, checked }]}
+  class={['row', { selected: $tableState.selectedRowId === row.id, checked: row.checked }]}
   data-row-id={row.id}
   onclick={handleOnRowClick}
   oncontextmenu={handleOnMenu}
@@ -105,14 +82,14 @@
         }
       }}
     >
-      <input type="checkbox" name="checkbox" id={`checkbox-${row.id}`} bind:checked />
+      <input type="checkbox" name="checkbox" id={`checkbox-${row.id}`} checked={row.checked} />
     </div>
   </td>
 
   <td class="cell" title={row.name}>
     <Editable
       value={row.name}
-      onChange={(value) => (name = String(value))}
+      onChange={(value) => setCell('name', String(value))}
       onEditingChange={toggleEditing}
       truncate={true}
     />
@@ -121,7 +98,7 @@
   <td class="cell">
     <Editable
       value={row.amount}
-      onChange={(value) => (amount = Number(value))}
+      onChange={(value) => setCell('amount', Number(value))}
       onEditingChange={toggleEditing}
     />
   </td>
@@ -129,7 +106,7 @@
   <td class="cell" title={row.comment}>
     <Editable
       value={row.comment}
-      onChange={(value) => (comment = String(value))}
+      onChange={(value) => setCell('comment', String(value))}
       onEditingChange={toggleEditing}
       truncate={true}
       markdown={true}
