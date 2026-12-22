@@ -111,6 +111,18 @@ describe('renderMarkdown', () => {
     expect(el.setText).toHaveBeenCalledWith('[[Note]]');
   });
 
+  test('a render that fails after its cleanup does not set the plain text', async () => {
+    render.mockImplementation(() => {
+      return Promise.reject(new Error('render failed'));
+    });
+    const el = fakeCell();
+
+    renderMarkdown(el, 'old', fakeContext())();
+    await flush();
+
+    expect(el.setText).not.toHaveBeenCalled();
+  });
+
   test('each render adds its own child, and its cleanup removes that child', () => {
     pendingRenders();
     const md = fakeContext();

@@ -93,7 +93,7 @@ Tests live in `tests/` (parser/formatter/regex) and co-located with source (`*.t
 - `tests/BudgetBlockRegex.test.ts`
 - `tests/changesAffectBlockStructure.test.ts`
 - `src/codeblocks/helpers/generateId.test.ts`
-- `src/codeblocks/ui/componets/Table/Editable/renderMarkdown.test.ts` (late render, rejected and throwing render, child component cleanup)
+- `src/codeblocks/ui/componets/Table/Editable/renderMarkdown.test.ts` (late render, rejected and throwing render, failure after cleanup, child component cleanup)
 - `tests/TableWidget.test.ts` (position lookup, blur-during-navigation writes, destroy flush, trailing newline, widget reuse)
 
 ## CI/CD
