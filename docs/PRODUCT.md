@@ -19,8 +19,8 @@ Nothing recorded yet.
 
 - **Obsidian versions.** `minAppVersion` is 1.3.5 since release 1.3.0: the markdown in comments needs it. The settings search needs Obsidian 1.13; older apps get the same setting without the search.
 - **Platforms.** The plugin runs on desktop and on mobile (`isDesktopOnly` is `false`).
-- **The community directory.** A release attaches only `main.js` and `manifest.json`, and `npm run build` from a clean checkout must give the released `main.js` byte for byte: Obsidian's review compares its own build with the release asset. See [release-process.md](release-process.md).
-- **Data.** The plugin makes no network requests. Its data stays in the vault: the budget in the note, the settings in the plugin's data file.
+- **The community directory.** A release attaches only `main.js` and `manifest.json`, and `npm run build` from a clean checkout must give the released `main.js` byte for byte: Obsidian's review compares its own build with the release asset. `CLAUDE.md` § CI/CD gives the details.
+- **Data.** The plugin's own code makes no network request, and its data stays in the vault: the budget in the note, the settings in the plugin's data file. Obsidian's Markdown renderer shows the comments, so a remote image in a comment loads as it does in a note.
 
 ## Open questions
 
