@@ -1,4 +1,33 @@
-# ✨ Features
+# Features
+
+- Plain markdown storage: the table is a `budget` code block that you can edit by hand.
+- Categories, each with its row count and sum. The category totals show when the block has more than one category.
+- Click the checkbox of a row to mark it as paid. The totals also show the count and the sum of the unchecked rows.
+- Inline editing of the name, the amount and the comment. Enter saves, Escape cancels.
+- Comments render inline markdown in editing view: wikilinks, external links, bold and tags.
+- Drag a row by its grip handle to move it in its category or to another category. Drag a category by its grip handle to reorder the categories.
+- Right-click a column header (`#`, `Name`, `Amount`) to sort the rows in every category.
+- Right-click a row to add a row or a category, or to delete the row. Right-click a category to add a category, or to delete the category and all its rows.
+- On each change, the plugin writes the block again with aligned columns.
+- The plugin settings hold the template of a new block.
+
+## Block syntax
+
+```budget
+Online Services:
+	[x] | Spotify   | 4.99
+	[ ] | Youtube   | 16.99
+	[ ] | 1Password | 6.95
+Entertainment:
+	[ ] | Netflix   | 12.99 | Family plan
+```
+
+- A line that ends with `:` starts a category, unless the line starts with a tab.
+- A row has the cells `[x] | name | amount | comment`, split by `|`. The checkbox (`[x]` or `[ ]`) and the comment are optional.
+- The comment is all the rest of the line after the amount, so you can use `|` in it, for example in `[[Note|alias]]`.
+- To put `|` in a name by hand, write `\|`. When you type `|` in the table, the plugin does this for you.
+- The plugin ignores lines without `|`.
+- In the amount, the plugin keeps only digits, `.` and `-`. When that is not a number, the amount is `0`.
 
 ## Adding a new code block
 

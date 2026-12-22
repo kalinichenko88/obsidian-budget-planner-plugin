@@ -1,4 +1,4 @@
-# 🚀 How to release
+# How to release
 
 Releases are cut by the **release skill** in Claude Code. It triggers on `/release`
 or on a plain request ("let's ship a release", "bump the version").
