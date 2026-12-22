@@ -500,6 +500,18 @@ Test:
         fenced(`Food:\n${NO_CATEGORY_NAME}:\n\t[ ] | Spotify | 4.99`)
       );
     });
+
+    test('should write nothing for the group when it has no rows left', () => {
+      const emptied: TableStoreValues = {
+        categories: new Map([
+          [NO_CATEGORY_ID, NO_CATEGORY_NAME],
+          ['food', 'Food'],
+        ]),
+        rows: new Map([[NO_CATEGORY_ID, []]]),
+      };
+
+      expect(formatBudget(emptied)).toBe(fenced('Food:'));
+    });
   });
 
   describe('pipes in the name column', () => {
