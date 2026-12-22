@@ -44,11 +44,12 @@
   <tr>
     <th class="drag-handle-col"></th>
     <th class="check" oncontextmenu={(event) => handleOnContextMenu(event, SortColumn.CHECK)}>#</th>
-    <th class="name" oncontextmenu={(event) => handleOnContextMenu(event, SortColumn.NAME)}>Name</th
-    >
-    <th class="amount" oncontextmenu={(event) => handleOnContextMenu(event, SortColumn.AMOUNT)}
-      >Amount</th
-    >
+    <th class="name" oncontextmenu={(event) => handleOnContextMenu(event, SortColumn.NAME)}>
+      Name
+    </th>
+    <th class="amount" oncontextmenu={(event) => handleOnContextMenu(event, SortColumn.AMOUNT)}>
+      Amount
+    </th>
     <th class="comment">Comment</th>
   </tr>
 </thead>

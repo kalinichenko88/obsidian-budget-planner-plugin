@@ -28,7 +28,7 @@ const copyFiles = () => {
 // Copy files only via the Vite plugin hook
 
 const alias = {
-  '@': path.resolve(__dirname, 'src'),
+  '@': path.resolve(import.meta.dirname, 'src'),
 };
 
 // Keyed off Vite's own mode, never an ambient process.env.NODE_ENV. Vite derives
@@ -78,7 +78,7 @@ export default defineConfig(({ mode }) => {
     ],
     build: {
       lib: {
-        entry: path.resolve(__dirname, 'src/main.ts'),
+        entry: path.resolve(import.meta.dirname, 'src/main.ts'),
         formats: ['cjs'],
         fileName: () => 'main.js',
       },

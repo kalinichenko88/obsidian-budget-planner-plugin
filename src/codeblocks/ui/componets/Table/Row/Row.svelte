@@ -82,9 +82,7 @@
 </script>
 
 <tr
-  class="row"
-  class:selected={$tableState.selectedRowId === row.id}
-  class:checked
+  class={['row', { selected: $tableState.selectedRowId === row.id, checked }]}
   data-row-id={row.id}
   onclick={handleOnRowClick}
   oncontextmenu={handleOnMenu}

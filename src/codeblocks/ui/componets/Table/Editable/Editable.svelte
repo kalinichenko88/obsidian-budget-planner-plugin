@@ -145,10 +145,9 @@
 </script>
 
 {#if isEditing}
-  <div class:input-edit={isEditing}>
+  <div class="input-edit">
     <input
-      class="input"
-      class:input-number={valueType === 'number'}
+      class={['input', { 'input-number': valueType === 'number' }]}
       bind:this={inputElement}
       bind:value={editingValue}
       type={valueType}
@@ -166,8 +165,7 @@
        link filling the cell. -->
   <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
   <div
-    class="text truncating markdown"
-    class:link-fills={linkFillsCell}
+    class={['text truncating markdown', { 'link-fills': linkFillsCell }]}
     onclick={startEditing}
     onmouseenter={checkLinkFillsCell}
   >
@@ -177,9 +175,7 @@
   </div>
 {:else}
   <div
-    class="text"
-    class:end={valueType === 'number'}
-    class:truncating={truncate}
+    class={['text', { end: valueType === 'number', truncating: truncate }]}
     role="button"
     tabindex="0"
     onclick={startEditing}
