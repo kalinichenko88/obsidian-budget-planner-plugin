@@ -56,7 +56,7 @@ All in `src/codeblocks/ui/componets/Table/` (note: `componets` typo is intention
 - `Table.svelte` — Root component, sets up Svelte context with stores and actions
 - `Head/`, `Row/`, `CategoryRow/`, `CategoryFooter/`, `Footer/` — Table sections
 - `AddRow/` — Row insertion UI (includes `Icon/` subcomponent)
-- `Editable/` — Inline-editable cell component
+- `Editable/` — Inline-editable cell component; `renderMarkdown.ts` renders the comment cell as Markdown
 
 Drag-and-drop reordering of categories and rows is powered by `sortablejs`.
 
@@ -93,7 +93,7 @@ Tests live in `tests/` (parser/formatter/regex) and co-located with source (`*.t
 - `tests/BudgetBlockRegex.test.ts`
 - `tests/changesAffectBlockStructure.test.ts`
 - `src/codeblocks/helpers/generateId.test.ts`
-- `src/codeblocks/ui/componets/Table/Row/helpers.test.ts`
+- `src/codeblocks/ui/componets/Table/Editable/renderMarkdown.test.ts` (late render, rejected and throwing render, failure after cleanup, child component cleanup)
 - `tests/TableWidget.test.ts` (position lookup, blur-during-navigation writes, destroy flush, trailing newline, widget reuse)
 
 ## CI/CD

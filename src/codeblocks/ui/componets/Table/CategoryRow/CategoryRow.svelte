@@ -1,6 +1,6 @@
 <script lang="ts">
   import { Menu } from 'obsidian';
-  import { getContext, untrack } from 'svelte';
+  import { getContext } from 'svelte';
 
   import type { CategoryId } from '../../../../models';
   import type { StoreActions } from '../actions';
@@ -16,20 +16,9 @@
   };
 
   const { categoryId, categoryName, isDeletingEnabled }: Props = $props();
-  let name = $state(untrack(() => categoryName));
 
   const { newCategory, deleteCategory, selectRow, updateCategory, toggleEditing } =
     getContext<StoreActions>(STORE_ACTIONS_CONTEXT_KEY);
-
-  $effect(() => {
-    name = categoryName;
-  });
-
-  $effect(() => {
-    if (name !== categoryName) {
-      updateCategory(categoryId, name);
-    }
-  });
 
   export const handleOnMenu = (event: MouseEvent): void => {
     event.preventDefault();
@@ -53,7 +42,11 @@
   };
 
   export const handleOnChange = (value: string | number): void => {
-    name = String(value);
+    const name = String(value);
+
+    if (name !== categoryName) {
+      updateCategory(categoryId, name);
+    }
   };
 </script>
 
@@ -62,7 +55,7 @@
     <Icon name="grip-vertical" />
   </td>
   <td colspan={4} class="cell">
-    <Editable value={name} onChange={handleOnChange} onEditingChange={toggleEditing} />
+    <Editable value={categoryName} onChange={handleOnChange} onEditingChange={toggleEditing} />
   </td>
 </tr>
 
