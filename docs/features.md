@@ -23,7 +23,7 @@ Entertainment:
 ```
 
 - A line that ends with `:` starts a category, unless the line starts with a tab.
-- Rows above the first category line go into a group of their own, with no category line. The table shows it first, with the name `no-category-name`. When you rename the group, or move a category above it, the plugin writes a category line for it.
+- Rows above the first category line go into a group of their own, with no category line. The table shows it first, with the name `no-category-name`. When you rename the group, or move a category above it, the plugin writes a category line for it. A group with no rows left leaves the note.
 - A row has the cells `[x] | name | amount | comment`, split by `|`. The checkbox (`[x]` or `[ ]`) and the comment are optional.
 - The comment is all the rest of the line after the amount, so you can use `|` in it, for example in `[[Note|alias]]`.
 - To put `|` in a name by hand, write `\|`. When you type `|` in the table, the plugin does this for you.

@@ -1,6 +1,6 @@
 import type { TableStoreValues } from './models';
-import { NO_CATEGORY_NAME } from './BudgetCodeParser';
 import { escapeCell, type RowCells } from './helpers/splitRowCells';
+import { NO_CATEGORY_NAME } from './helpers/noCategory';
 
 type Line = string | RowCells;
 

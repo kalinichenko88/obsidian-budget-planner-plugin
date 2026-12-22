@@ -1,14 +1,12 @@
 import type { TableCategories, TableRows, CategoryId, TableRow } from './models';
 import { generateId } from './helpers/generateId';
 import { splitRowCells } from './helpers/splitRowCells';
+import { NO_CATEGORY_ID, NO_CATEGORY_NAME } from './helpers/noCategory';
 
 type ParseReturn = {
   categories: TableCategories;
   rows: TableRows;
 };
-
-export const NO_CATEGORY_ID = 'no-category-id';
-export const NO_CATEGORY_NAME = 'no-category-name';
 
 export class BudgetCodeParser {
   protected readonly rawData: string[];

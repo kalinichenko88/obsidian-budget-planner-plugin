@@ -244,7 +244,6 @@ export function createStoreActions(
       markDirty?.();
       store.update((state) => {
         const entries = Array.from(state.categories.entries());
-        const rowEntries = Array.from(state.rows.entries());
 
         const oldIndex = entries.findIndex(([id]) => id === categoryId);
         if (oldIndex === -1) return state;
@@ -252,13 +251,8 @@ export function createStoreActions(
         const [catEntry] = entries.splice(oldIndex, 1);
         entries.splice(newIndex, 0, catEntry);
 
-        const [rowEntry] = rowEntries.splice(oldIndex, 1);
-        rowEntries.splice(newIndex, 0, rowEntry);
-
-        return {
-          categories: new Map(entries),
-          rows: new Map(rowEntries),
-        };
+        // The rows are read by category id, so only the categories move.
+        return { ...state, categories: new Map(entries) };
       });
 
       onTableChange();

@@ -2,7 +2,8 @@ import { expect, test, describe } from 'vitest';
 
 import type { TableStoreValues } from '@/codeblocks/models';
 import { formatBudget } from '@/codeblocks/BudgetCodeFormatter';
-import { BudgetCodeParser, NO_CATEGORY_ID, NO_CATEGORY_NAME } from '@/codeblocks/BudgetCodeParser';
+import { BudgetCodeParser } from '@/codeblocks/BudgetCodeParser';
+import { NO_CATEGORY_ID, NO_CATEGORY_NAME } from '@/codeblocks/helpers/noCategory';
 
 describe('formatBudget', () => {
   describe('format', () => {
