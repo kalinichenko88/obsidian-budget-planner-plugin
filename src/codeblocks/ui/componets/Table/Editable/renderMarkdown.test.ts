@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, test, vi } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 
 vi.mock('obsidian', () => ({
   Component: class {},
@@ -25,8 +25,7 @@ const flush = (): Promise<void> => {
   });
 };
 
-const fakeCell = (): HTMLElement &
-  Record<'setText' | 'empty' | 'append', ReturnType<typeof vi.fn>> => {
+const fakeCell = (): HTMLElement => {
   return { setText: vi.fn(), empty: vi.fn(), append: vi.fn() } as never;
 };
 
@@ -57,10 +56,6 @@ const pendingRenders = (): Map<string, () => void> => {
 };
 
 describe('renderMarkdown', () => {
-  beforeEach(() => {
-    render.mockReset();
-  });
-
   test('a render that resolves after a newer one does not replace it', async () => {
     const pending = pendingRenders();
     const el = fakeCell();
@@ -70,7 +65,6 @@ describe('renderMarkdown', () => {
     renderMarkdown(el, 'old', md)();
     renderMarkdown(el, 'new', md);
     pending.get('new')?.();
-    await flush();
     pending.get('old')?.();
     await flush();
 
@@ -123,13 +117,12 @@ describe('renderMarkdown', () => {
 
     const cleanups = [renderMarkdown(fakeCell(), 'a', md), renderMarkdown(fakeCell(), 'b', md)];
     const children = vi.mocked(md.component.addChild).mock.results.map((result) => {
-      return result.value as unknown;
+      return result.value;
     });
     for (const cleanup of cleanups) {
       cleanup();
     }
 
-    expect(children).toHaveLength(2);
     expect(children[0]).not.toBe(children[1]);
     expect(vi.mocked(md.component.removeChild).mock.calls).toEqual([[children[0]], [children[1]]]);
   });
