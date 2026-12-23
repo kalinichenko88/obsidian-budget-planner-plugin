@@ -10,6 +10,7 @@
 - Right-click a row to add a row or a category, or to delete the row. Right-click a category to add a category, or to delete the category and all its rows.
 - On each change, the plugin writes the block again with aligned columns.
 - The plugin settings hold the template of a new block.
+- The plugin shows its text in the language of the app: English, Russian, Ukrainian or Spanish. Any other language, and Obsidian before 1.8.7, gets English. The names of a new row and a new category, and the default template, follow the language too. A block that is already in a note keeps its text. The amounts always use the `1,234.5` format.
 
 ## Block syntax
 
@@ -23,7 +24,7 @@ Entertainment:
 ```
 
 - A line that ends with `:` starts a category, unless the line starts with a tab.
-- Rows above the first category line go into a group of their own, with no category line. The table shows it first, with the name `no-category-name`. When you rename the group, or move a category above it, the plugin writes a category line for it. While no category is above the group, it leaves the note when it has no rows left.
+- Rows above the first category line go into a group of their own, with no category line. The table shows it first, with the name "No category" in the language of the app. When you rename the group, or move a category above it, the plugin writes a category line for it: `no-category-name:` until you rename it. While no category is above the group, it leaves the note when it has no rows left.
 - A row has the cells `[x] | name | amount | comment`, split by `|`. The checkbox (`[x]` or `[ ]`) and the comment are optional.
 - The comment is all the rest of the line after the amount, so you can use `|` in it, for example in `[[Note|alias]]`.
 - To put `|` in a name by hand, write `\|`. When you type `|` in the table, the plugin does this for you.

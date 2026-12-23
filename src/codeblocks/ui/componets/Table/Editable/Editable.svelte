@@ -1,6 +1,8 @@
 <script lang="ts">
   import { getContext, untrack } from 'svelte';
 
+  import { t } from '@/i18n';
+
   import type { MarkdownContext } from '../../../../models';
   import { MARKDOWN_CONTEXT_KEY } from '../constants';
   import { moneyFormatter } from '../../../helpers/moneyFormatter';
@@ -134,7 +136,7 @@
   >
     <span class="truncated" bind:this={containerEl}></span>
     <!-- No handler: the native click, Enter and Space included, bubbles to the container. -->
-    <button class="edit" type="button" aria-label="Edit comment"><Icon name="pencil" /></button>
+    <button class="edit" type="button" aria-label={t('editComment')}><Icon name="pencil" /></button>
   </div>
 {:else}
   <div

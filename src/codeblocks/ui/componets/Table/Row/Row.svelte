@@ -2,6 +2,8 @@
   import { getContext } from 'svelte';
   import { Menu } from 'obsidian';
 
+  import { t } from '@/i18n';
+
   import type { TableRow, TableStateStore } from '../../../../models';
   import type { StoreActions } from '../actions';
   import { STORE_ACTIONS_CONTEXT_KEY, STORE_STATE_CONTEXT_KEY } from '../constants';
@@ -30,18 +32,18 @@
     selectRow(row.id);
     new Menu()
       .addItem((item) => {
-        item.setTitle('New row');
+        item.setTitle(t('newRow'));
         item.setIcon('between-horizontal-end');
         item.onClick(() => newRow());
       })
       .addItem((item) => {
-        item.setTitle('New category');
+        item.setTitle(t('newCategory'));
         item.setIcon('table-rows-split');
         item.onClick(() => newCategory());
       })
       .addSeparator()
       .addItem((item) => {
-        item.setTitle('Delete selected row');
+        item.setTitle(t('deleteSelectedRow'));
         item.setIcon('list-x');
         item.onClick(deleteSelectedRow);
       })
@@ -73,7 +75,7 @@
       class="check"
       role="button"
       tabindex="0"
-      aria-label="Toggle row checkbox"
+      aria-label={t('toggleRowCheckbox')}
       onclick={handleOnCheckboxClick}
       onkeydown={(e) => {
         if (e.key === 'Enter' || e.key === ' ') {

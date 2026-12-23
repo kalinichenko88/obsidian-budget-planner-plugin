@@ -2,6 +2,8 @@
   import { Menu } from 'obsidian';
   import { getContext } from 'svelte';
 
+  import { t } from '@/i18n';
+
   import type { StoreActions } from '../actions';
   import { SortColumn, SortOrder } from '../models';
   import { STORE_ACTIONS_CONTEXT_KEY } from '../constants';
@@ -13,7 +15,7 @@
   const menu = new Menu()
     .addItem((item) => {
       item
-        .setTitle('Sort by this column (ASC)')
+        .setTitle(t('sortAscending'))
         .setIcon('arrow-up-narrow-wide')
         .onClick(() => {
           if (selectedColumn) {
@@ -23,7 +25,7 @@
     })
     .addItem((item) => {
       item
-        .setTitle('Sort by this column (DESC)')
+        .setTitle(t('sortDescending'))
         .setIcon('arrow-down-narrow-wide')
         .onClick(() => {
           if (selectedColumn) {
@@ -45,12 +47,12 @@
     <th class="drag-handle-col"></th>
     <th class="check" oncontextmenu={(event) => handleOnContextMenu(event, SortColumn.CHECK)}>#</th>
     <th class="name" oncontextmenu={(event) => handleOnContextMenu(event, SortColumn.NAME)}>
-      Name
+      {t('columnName')}
     </th>
     <th class="amount" oncontextmenu={(event) => handleOnContextMenu(event, SortColumn.AMOUNT)}>
-      Amount
+      {t('columnAmount')}
     </th>
-    <th class="comment">Comment</th>
+    <th class="comment">{t('columnComment')}</th>
   </tr>
 </thead>
 

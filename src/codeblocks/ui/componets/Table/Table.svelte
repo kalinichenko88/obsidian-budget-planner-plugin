@@ -2,6 +2,8 @@
   import { get } from 'svelte/store';
   import { onDestroy, onMount, setContext, untrack } from 'svelte';
 
+  import { t } from '@/i18n';
+
   import type {
     MarkdownContext,
     TableCategories,
@@ -105,7 +107,7 @@
           <Row {row} />
         {/each}
 
-        <AddRow text="New Row" onClick={() => newRow(categoryId)} />
+        <AddRow text={t('newRow')} onClick={() => newRow(categoryId)} />
 
         {#if $tableStore.categories.size > 1}
           <CategoryFooter {categoryId} />
@@ -114,7 +116,7 @@
     {/each}
 
     <tbody class="static-row">
-      <AddRow text="New Category" onClick={newCategory} />
+      <AddRow text={t('newCategory')} onClick={newCategory} />
     </tbody>
 
     <Footer />
