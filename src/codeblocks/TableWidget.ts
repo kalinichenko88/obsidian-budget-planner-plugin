@@ -171,12 +171,26 @@ export class TableWidget extends WidgetType {
       },
     });
 
-    // When the budget block is the last thing in the document, the replace
-    // decoration ends at doc.length, leaving no cursor position after the
-    // widget. Defer a newline insertion so the user can type below the table.
-    window.setTimeout(() => this.ensureTrailingNewline());
+    // Deferred, out of the CodeMirror update that draws the widget:
+    // - write the store values that a failed write left out of the note;
+    // - when the budget block is the last thing in the document, the replace
+    //   decoration ends at doc.length, leaving no cursor position after the
+    //   widget, so insert a newline the user can type below the table.
+    window.setTimeout(() => {
+      this.flushPending();
+      this.ensureTrailingNewline();
+    });
 
     return container;
+  }
+
+  private flushPending(): void {
+    if (this.dirty && this.tableStore) {
+      const state = get(this.tableStore);
+      if (this.dispatchChanges(state.categories, state.rows)) {
+        this.dirty = false;
+      }
+    }
   }
 
   private ensureTrailingNewline(): void {
@@ -205,10 +219,7 @@ export class TableWidget extends WidgetType {
 
     // Flush BEFORE unmount so the Svelte store still holds the latest values.
     // dispatchChanges swallows format/dispatch failures during teardown.
-    if (this.dirty && this.tableStore && this.view) {
-      const state = get(this.tableStore);
-      this.dispatchChanges(state.categories, state.rows);
-    }
+    this.flushPending();
 
     if (this.component) {
       void unmount(this.component);

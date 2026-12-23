@@ -426,6 +426,32 @@ describe('TableWidget', () => {
       expect(get(getPrivate(widget, 'tableStore') as TableStore).rows).toBe(pending);
     });
 
+    test('toDOM() writes the store values that a failed write left out of the note', () => {
+      const widget = new TableWidget(CATEGORIES, ROWS);
+      const dispatchMock = vi.fn();
+      const view = {
+        state: {
+          doc: { length: 200 },
+          field: (f: unknown) => {
+            return f === mockField ? decoSetOf([[widget, 0, 100]]) : undefined;
+          },
+        },
+        dispatch: dispatchMock,
+      } as unknown as EditorView;
+      widget.toDOM(view);
+      (getPrivate(widget, 'tableStore') as TableStore).update((state) => {
+        return { ...state, rows: rowsWith('Pending', 1) };
+      });
+      setPrivate(widget, 'dirty', true);
+
+      widget.toDOM(view);
+      vi.runAllTimers();
+
+      expect(dispatchMock).toHaveBeenCalledOnce();
+      expect(dispatchMock.mock.calls[0][0].changes.insert).toContain('Pending');
+      expect(getPrivate(widget, 'dirty')).toBe(false);
+    });
+
     test('destroy() with the DOM of an earlier mount leaves the current one', () => {
       // CodeMirror draws a block again and then destroys its old DOM.
       const view = { state: buildInfoState(null) } as unknown as EditorView;
