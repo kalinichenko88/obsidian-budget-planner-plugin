@@ -1,22 +1,25 @@
-import type { TableCategories, TableRows, CategoryId, TableRow } from './models';
+import type { TableCategories, TableNotes, TableRows, CategoryId, TableRow } from './models';
 import { generateId } from './helpers/generateId';
 import { splitRowCells } from './helpers/splitRowCells';
-import { NO_CATEGORY_ID, NO_CATEGORY_NAME } from './helpers/noCategory';
+import { BLOCK_TOP_ID, NO_CATEGORY_ID, NO_CATEGORY_NAME } from './helpers/noCategory';
 
 type ParseReturn = {
   categories: TableCategories;
   rows: TableRows;
+  notes: TableNotes;
 };
 
 export class BudgetCodeParser {
   protected readonly rawData: string[];
   protected readonly categories: TableCategories;
   protected readonly rows: TableRows;
+  protected readonly notes: TableNotes;
 
   constructor(code: string) {
     this.rawData = code.split(/\r?\n/);
     this.categories = new Map();
     this.rows = new Map();
+    this.notes = new Map();
   }
 
   protected isCategoryRow(line: string): boolean {
@@ -38,6 +41,7 @@ export class BudgetCodeParser {
 
   public parse(): ParseReturn {
     let categoryId: CategoryId = NO_CATEGORY_ID;
+    let lineAboveId = BLOCK_TOP_ID;
 
     for (const line of this.rawData) {
       if (!line.trim()) {
@@ -47,10 +51,12 @@ export class BudgetCodeParser {
       if (this.isCategoryRow(line)) {
         categoryId = generateId();
         this.categories.set(categoryId, line.replace(/:$/, ''));
+        lineAboveId = categoryId;
         continue;
       }
 
       if (!line.includes('|')) {
+        this.notes.set(lineAboveId, [...(this.notes.get(lineAboveId) ?? []), line]);
         continue;
       }
 
@@ -74,11 +80,13 @@ export class BudgetCodeParser {
       rows.push(row);
 
       this.rows.set(categoryId, rows);
+      lineAboveId = row.id;
     }
 
     return {
       categories: this.categories,
       rows: this.rows,
+      notes: this.notes,
     };
   }
 }

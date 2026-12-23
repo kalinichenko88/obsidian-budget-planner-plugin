@@ -1,20 +1,23 @@
 import type { TableStoreValues } from './models';
 import { escapeCell, type RowCells } from './helpers/splitRowCells';
-import { NO_CATEGORY_NAME } from './helpers/noCategory';
+import { BLOCK_TOP_ID, NO_CATEGORY_NAME } from './helpers/noCategory';
 
 type Line = string | RowCells;
 
 export function formatBudget(values: TableStoreValues): string {
-  const lines: Line[] = [];
+  const topNotes = values.notes?.get(BLOCK_TOP_ID) ?? [];
+  const lines: Line[] = [...topNotes];
 
   values.categories.forEach((categoryName, categoryId) => {
     // Rows with nothing above them parse back into the no-category group,
     // so that group needs no line of its own.
-    const isLeadingNoCategory = lines.length === 0 && categoryName === NO_CATEGORY_NAME;
+    const isLeadingNoCategory =
+      lines.length === topNotes.length && categoryName === NO_CATEGORY_NAME;
 
     if (!isLeadingNoCategory) {
       lines.push(`${categoryName.replace(/:+$/, '')}:`.trim());
     }
+    lines.push(...(values.notes?.get(categoryId) ?? []));
 
     for (const row of values.rows.get(categoryId) || []) {
       const line = {
@@ -30,6 +33,7 @@ export function formatBudget(values: TableStoreValues): string {
       if (line.name || line.amount) {
         lines.push(line);
       }
+      lines.push(...(values.notes?.get(row.id) ?? []));
     }
   });
 

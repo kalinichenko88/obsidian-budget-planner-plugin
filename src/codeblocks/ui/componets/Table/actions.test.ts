@@ -4,7 +4,14 @@ import { get, writable } from 'svelte/store';
 import { setLanguage } from '@/i18n';
 
 import type { TableStateValues, TableStoreValues } from '../../../models';
-import { createStoreActions } from './actions';
+import { createStoreActions, type StoreActions } from './actions';
+import { SortColumn, SortOrder } from './models';
+
+const NOTES: [string, string[]][] = [
+  ['food', ['below food']],
+  ['r1', ['below r1']],
+  ['r2', ['below r2']],
+];
 
 test('moveCategory moves a category above one that has no rows', () => {
   const rows = new Map([
@@ -59,4 +66,78 @@ test.each([
       .rows.get(categoryId)
       ?.map((r) => r.name)
   ).toEqual([row]);
+});
+
+test.each<[string, (actions: StoreActions) => void, [string, string[]][]]>([
+  [
+    'deleting a row gives its lines to the row above',
+    (actions): void => {
+      actions.selectRow('r2');
+      actions.deleteSelectedRow();
+    },
+    [
+      ['food', ['below food']],
+      ['r1', ['below r1', 'below r2']],
+    ],
+  ],
+  [
+    'deleting the first row gives its lines to its category',
+    (actions): void => {
+      actions.selectRow('r1');
+      actions.deleteSelectedRow();
+    },
+    [
+      ['food', ['below food', 'below r1']],
+      ['r2', ['below r2']],
+    ],
+  ],
+  [
+    'adding a category changes no line',
+    (actions): void => {
+      actions.newCategory();
+    },
+    NOTES,
+  ],
+  [
+    'sorting leaves each line with its row',
+    (actions): void => {
+      actions.sortRows(SortOrder.DESC, SortColumn.NAME);
+    },
+    NOTES,
+  ],
+  [
+    'deleting a different category changes no line',
+    (actions): void => {
+      actions.deleteCategory('trips');
+    },
+    NOTES,
+  ],
+])('lines that are neither a row nor a category: %s', (_name, act, expected) => {
+  const row = { checked: false, amount: 1, comment: '' };
+  const store = writable<TableStoreValues>({
+    categories: new Map([
+      ['food', 'Food'],
+      ['trips', 'Trips'],
+    ]),
+    rows: new Map([
+      [
+        'food',
+        [
+          { ...row, id: 'r1', name: 'Eggs' },
+          { ...row, id: 'r2', name: 'Milk' },
+        ],
+      ],
+    ]),
+    notes: new Map(NOTES),
+  });
+
+  act(
+    createStoreActions(
+      store,
+      writable<TableStateValues>({ selectedRowId: null, isEditing: false }),
+      vi.fn()
+    )
+  );
+
+  expect([...(get(store).notes ?? [])]).toEqual(expected);
 });

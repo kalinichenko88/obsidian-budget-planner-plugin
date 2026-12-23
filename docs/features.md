@@ -28,7 +28,7 @@ Entertainment:
 - A row has the cells `[x] | name | amount | comment`, split by `|`. The checkbox (`[x]` or `[ ]`) and the comment are optional.
 - The comment is all the rest of the line after the amount, so you can use `|` in it, for example in `[[Note|alias]]`.
 - To put `|` in a name by hand, write `\|`. When you type `|` in the table, the plugin does this for you.
-- The plugin ignores lines without `|`.
+- The table does not show any other line without `|`, for example a note to yourself. The plugin keeps such a line in the block, below the row or the category line above it. The line moves with that row or category. When you delete the row, the line stays. When you delete the category, the lines in it go too. Empty lines go on the first change.
 - In the amount, the plugin keeps only digits, `.` and `-`. When that is not a number, the amount is `0`.
 
 ## Adding a new code block

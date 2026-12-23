@@ -122,13 +122,23 @@ export function createStoreActions(
 
       store.update((state) => {
         const newRows = new Map<CategoryId, TableRow[]>();
+        const newNotes = new Map(state.notes);
         for (const [categoryId, categoryRows] of state.rows) {
+          const index = categoryRows.findIndex((row) => row.id === rowId);
           newRows.set(
             categoryId,
             categoryRows.filter((row) => row.id !== rowId)
           );
+
+          // The lines below the deleted row stay in the note, below the line above it.
+          const notes = newNotes.get(rowId);
+          if (index !== -1 && notes) {
+            const aboveId = categoryRows[index - 1]?.id ?? categoryId;
+            newNotes.set(aboveId, [...(newNotes.get(aboveId) ?? []), ...notes]);
+            newNotes.delete(rowId);
+          }
         }
-        return { ...state, rows: newRows };
+        return { ...state, rows: newRows, notes: newNotes };
       });
 
       onTableChange();
@@ -177,7 +187,7 @@ export function createStoreActions(
         const newRows = new Map(state.rows);
         newCategories.set(newCategory, `${t('newCategoryName')} ${newCategories.size + 1}`);
         newRows.set(newCategory, [newRow]);
-        return { categories: newCategories, rows: newRows };
+        return { ...state, categories: newCategories, rows: newRows };
       });
 
       tableState.update((state) => ({
@@ -204,7 +214,7 @@ export function createStoreActions(
         const newRows = new Map(state.rows);
         newCategories.delete(categoryId);
         newRows.delete(categoryId);
-        return { categories: newCategories, rows: newRows };
+        return { ...state, categories: newCategories, rows: newRows };
       });
 
       onTableChange();

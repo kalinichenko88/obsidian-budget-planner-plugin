@@ -7,6 +7,7 @@ import { get, writable } from 'svelte/store';
 import type {
   MarkdownContext,
   TableCategories,
+  TableNotes,
   TableRows,
   TableStateStore,
   TableStore,
@@ -30,7 +31,8 @@ export class TableWidget extends WidgetType {
     public categories: TableCategories,
     public rows: TableRows,
     /** Block text this widget was built from; kept in sync on every write. */
-    public src = ''
+    public src = '',
+    public notes: TableNotes = new Map()
   ) {
     super();
   }
@@ -42,7 +44,9 @@ export class TableWidget extends WidgetType {
     // A second mount keeps the values of the first, which can hold a change
     // that a failed write left out of the note.
     const tableStore = writable<TableStoreValues>(
-      this.tableStore ? get(this.tableStore) : { rows: this.rows, categories: this.categories }
+      this.tableStore
+        ? get(this.tableStore)
+        : { rows: this.rows, categories: this.categories, notes: this.notes }
     );
     const tableStateStore = writable<TableStateValues>({
       selectedRowId: null,
@@ -90,7 +94,7 @@ export class TableWidget extends WidgetType {
     return null;
   }
 
-  private dispatchChanges(categories: TableCategories, rows: TableRows): boolean {
+  private dispatchChanges(values: TableStoreValues): boolean {
     if (!this.view) {
       return false;
     }
@@ -102,7 +106,7 @@ export class TableWidget extends WidgetType {
 
     let newText: string;
     try {
-      newText = formatBudget({ categories, rows });
+      newText = formatBudget(values);
       this.view.dispatch({
         changes: {
           from: pos.from,
@@ -115,8 +119,9 @@ export class TableWidget extends WidgetType {
       return false;
     }
 
-    this.categories = categories;
-    this.rows = rows;
+    this.categories = values.categories;
+    this.rows = values.rows;
+    this.notes = values.notes ?? new Map();
     this.src = newText;
 
     return true;
@@ -160,10 +165,8 @@ export class TableWidget extends WidgetType {
         tableStore,
         tableStateStore,
         markdown,
-        onTableChange: (categories: TableCategories, rows: TableRows) => {
-          if (this.dispatchChanges(categories, rows)) {
-            this.dirty = false;
-          }
+        onTableChange: () => {
+          this.flushPending();
         },
         markDirty: () => {
           this.dirty = true;
@@ -186,8 +189,7 @@ export class TableWidget extends WidgetType {
 
   private flushPending(): void {
     if (this.dirty && this.tableStore) {
-      const state = get(this.tableStore);
-      if (this.dispatchChanges(state.categories, state.rows)) {
+      if (this.dispatchChanges(get(this.tableStore))) {
         this.dirty = false;
       }
     }

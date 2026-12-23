@@ -375,6 +375,31 @@ Test:
     });
   });
 
+  describe('lines that are neither a row nor a category', () => {
+    test.each([
+      ['between two rows', 'Food:\n\t[ ] | Milk | 2\nprose line\n\t[ ] | Eggs | 3'],
+      ['below a category line', 'Food:\nprose line\n\t[ ] | Milk | 2'],
+      ['at the end of a category', 'Food:\n\t[ ] | Milk | 2\nprose line\nTrips:'],
+      ['above the first category', 'prose line\nFood:\n\t[ ] | Milk | 2'],
+      ['above the first row of a block with no category', 'prose line\n\t[ ] | Milk | 2'],
+      ['in a block with nothing else', 'prose line'],
+      ['with its own indent, order and trailing spaces', 'Food:\n\t- one:\n    - two  \n# three'],
+    ])('should keep a line %s', (_place, inner) => {
+      expect(formatBudget(new BudgetCodeParser(inner).parse())).toBe(
+        `\`\`\`budget\n${inner}\n\`\`\``
+      );
+    });
+
+    test('should keep a line above everything at the top when the categories move', () => {
+      const parsed = new BudgetCodeParser('prose line\n\t[ ] | Milk | 2\nFood:').parse();
+      const categories = new Map([...parsed.categories].reverse());
+
+      expect(formatBudget({ ...parsed, categories })).toBe(
+        `\`\`\`budget\nprose line\nFood:\n${NO_CATEGORY_NAME}:\n\t[ ] | Milk | 2\n\`\`\``
+      );
+    });
+  });
+
   describe('pipes in the name column', () => {
     const tripWith = (name: string): TableStoreValues => ({
       categories: new Map([['c1', 'Trip']]),
