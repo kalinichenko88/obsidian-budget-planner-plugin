@@ -3,6 +3,7 @@ import { expect, test, describe } from 'vitest';
 import type { TableStoreValues } from '@/codeblocks/models';
 import { formatBudget } from '@/codeblocks/BudgetCodeFormatter';
 import { BudgetCodeParser } from '@/codeblocks/BudgetCodeParser';
+import { NO_CATEGORY_ID, NO_CATEGORY_NAME } from '@/codeblocks/helpers/noCategory';
 
 describe('formatBudget', () => {
   describe('format', () => {
@@ -453,6 +454,63 @@ Test:
       expect(result).toBe(
         '```budget\nTrip:\n\t[x] | A  | 1  | [[very/long/note/path|x]]\n\t[ ] | BB | 22\n```'
       );
+    });
+  });
+
+  describe('rows with no category line', () => {
+    const fenced = (inner: string): string => {
+      return `\`\`\`budget\n${inner}\n\`\`\``;
+    };
+
+    test('should write no category line for a block without one', () => {
+      const inner = '\t[ ] | Spotify | 4.99\n\t[ ] | Youtube | 16.99';
+
+      expect(formatBudget(new BudgetCodeParser(inner).parse())).toBe(fenced(inner));
+    });
+
+    test('should keep the rows above the first category line', () => {
+      const inner = '\t[ ] | Rent      | 500\nFood:\n\t[ ] | Groceries | 300';
+
+      expect(formatBudget(new BudgetCodeParser(inner).parse())).toBe(fenced(inner));
+    });
+
+    test('should drop the no-category-name line that an earlier version wrote', () => {
+      const inner = `${NO_CATEGORY_NAME}:\n\t[ ] | Spotify | 4.99`;
+
+      expect(formatBudget(new BudgetCodeParser(inner).parse())).toBe(
+        fenced('\t[ ] | Spotify | 4.99')
+      );
+    });
+
+    test('should write the name of a renamed group', () => {
+      const parsed = new BudgetCodeParser('\t[ ] | Spotify | 4.99').parse();
+      parsed.categories.set(NO_CATEGORY_ID, 'Subscriptions');
+
+      expect(formatBudget(parsed)).toBe(fenced('Subscriptions:\n\t[ ] | Spotify | 4.99'));
+    });
+
+    test('should write the line of the group when a category comes before it', () => {
+      const parsed = new BudgetCodeParser('\t[ ] | Spotify | 4.99\nFood:').parse();
+      const moved: TableStoreValues = {
+        categories: new Map([...parsed.categories].reverse()),
+        rows: parsed.rows,
+      };
+
+      expect(formatBudget(moved)).toBe(
+        fenced(`Food:\n${NO_CATEGORY_NAME}:\n\t[ ] | Spotify | 4.99`)
+      );
+    });
+
+    test('should write nothing for the group when it has no rows left', () => {
+      const emptied: TableStoreValues = {
+        categories: new Map([
+          [NO_CATEGORY_ID, NO_CATEGORY_NAME],
+          ['food', 'Food'],
+        ]),
+        rows: new Map([[NO_CATEGORY_ID, []]]),
+      };
+
+      expect(formatBudget(emptied)).toBe(fenced('Food:'));
     });
   });
 

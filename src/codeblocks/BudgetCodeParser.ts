@@ -1,14 +1,12 @@
 import type { TableCategories, TableRows, CategoryId, TableRow } from './models';
 import { generateId } from './helpers/generateId';
 import { splitRowCells } from './helpers/splitRowCells';
+import { NO_CATEGORY_ID, NO_CATEGORY_NAME } from './helpers/noCategory';
 
 type ParseReturn = {
   categories: TableCategories;
   rows: TableRows;
 };
-
-export const NO_CATEGORY_ID = 'no-category-id';
-export const NO_CATEGORY_NAME = 'no-category-name';
 
 export class BudgetCodeParser {
   protected readonly rawData: string[];
@@ -66,14 +64,16 @@ export class BudgetCodeParser {
         comment: cells.comment,
       };
 
+      // Rows above the first category line form a group of their own. It is
+      // set before any category, so it stays the first entry.
+      if (categoryId === NO_CATEGORY_ID) {
+        this.categories.set(NO_CATEGORY_ID, NO_CATEGORY_NAME);
+      }
+
       const rows = this.rows.get(categoryId) || [];
       rows.push(row);
 
       this.rows.set(categoryId, rows);
-    }
-
-    if (this.rows.size > 0 && this.categories.size === 0) {
-      this.categories.set(NO_CATEGORY_ID, NO_CATEGORY_NAME);
     }
 
     return {

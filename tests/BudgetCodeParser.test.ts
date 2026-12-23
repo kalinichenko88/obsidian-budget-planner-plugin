@@ -1,7 +1,8 @@
 import { expect, test, describe } from 'vitest';
 
 import type { TableRow } from '@/codeblocks/models';
-import { BudgetCodeParser, NO_CATEGORY_ID, NO_CATEGORY_NAME } from '@/codeblocks/BudgetCodeParser';
+import { BudgetCodeParser } from '@/codeblocks/BudgetCodeParser';
+import { NO_CATEGORY_ID, NO_CATEGORY_NAME } from '@/codeblocks/helpers/noCategory';
 
 describe('BudgetCodeParser', () => {
   test('should parse empty code', () => {
@@ -120,6 +121,14 @@ describe('BudgetCodeParser', () => {
     const rows = result.rows.get(NO_CATEGORY_ID) as TableRow[];
     expect(rows).toBeInstanceOf(Array);
     expect(rows).toHaveLength(2);
+  });
+
+  test('should keep rows above the first category line as the first group', () => {
+    const code = '\t[ ] | Rent | 500\nFood:\n\t[ ] | Groceries | 300';
+    const result = new BudgetCodeParser(code).parse();
+
+    expect([...result.categories.values()]).toEqual([NO_CATEGORY_NAME, 'Food']);
+    expect(result.rows.get(NO_CATEGORY_ID)?.map((row) => row.name)).toEqual(['Rent']);
   });
 
   test('should skip lines without pipe separator', () => {
