@@ -28,8 +28,8 @@ Entertainment:
 - A row has the cells `[x] | name | amount | comment`, split by `|`. The checkbox (`[x]` or `[ ]`) and the comment are optional.
 - The comment is all the rest of the line after the amount, so you can use `|` in it, for example in `[[Note|alias]]`.
 - To put `|` in a name by hand, write `\|`. When you type `|` in the table, the plugin does this for you.
-- The table does not show any other line, for example a note to yourself: a line without `|`, or a line with text in place of the amount, as `Rent | TBD`. The plugin keeps such a line in the block, below the row or the category line above it. The line moves with that row or category. When you delete the row, the line stays. When you delete the category, the lines in it go too. Empty lines go on the first change.
-- In the amount, the plugin keeps only digits, `.` and `-`. A row with no amount has the amount `0`. When the amount has text but no number, the line is not a row: the plugin keeps it as it is, and the table does not show it.
+- The table does not show any other line, for example a note to yourself: a line without `|`, or a line with text in place of the amount, as `Rent | TBD`. The plugin keeps such a line in the block, below the row or the category line above it. The line moves with that row or category. When you delete the row, the line stays. When you delete the category, the lines in it go too. For the "No category" group, the lines that are below none of its rows stay, at the top of the block. Empty lines go on the first change.
+- In the amount, the plugin keeps only digits, `.` and `-`. A row with no amount has the amount `0`. When these characters give no number, as in `TBD` or `e.g. 500`, the line is not a row: the plugin keeps it as it is, and the table does not show it.
 
 ## Adding a new code block
 
