@@ -44,10 +44,11 @@ A widget stays the same object while its block keeps its start and its text. The
 - `BudgetCodeParser.ts` reads the text into three maps: the category names by category id, the rows by category id, and the notes. A note is a line that is neither a row nor a category. Its key is the id of the row or the category above it, or `BLOCK_TOP_ID`, so it moves with that id. The order of the first two maps is the order in the note.
 - `BudgetCodeFormatter.ts` holds `formatBudget`. It writes the three maps as a whole block with aligned columns.
 - `helpers/splitRowCells.ts` holds the rule of the `|` separator for the two directions.
+- `helpers/parseAmount.ts` reads the number in the text of an amount, for the two directions.
 - `helpers/noCategory.ts` holds the id and the name of the group of the rows above the first category line, and `BLOCK_TOP_ID`, for the two directions.
 - `models/` holds the types that the parts share.
 
-The syntax of a block is in [features.md](features.md). `generateId` makes the ids of the rows and the categories. The ids are not written to the note, so each parse gives new ids. The one exception is the fixed id of the group that the parser makes for the rows above the first category line. `formatBudget` writes no category line for a category with the name of that group while no category comes before it. The note holds an amount as a plain number.
+The syntax of a block is in [features.md](features.md). `generateId` makes the ids of the rows and the categories. The ids are not written to the note, so each parse gives new ids. The one exception is the fixed id of the group that the parser makes for the rows above the first category line. `formatBudget` writes no category line for a category with the name of that group while no category comes before it. A row keeps the text of its amount in `amountText`. `formatBudget` writes that text while it gives the same number as `amount`, else the plain number.
 
 **The UI** is in `ui/`. The folder name `componets` is a typo that the project keeps.
 

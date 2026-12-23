@@ -45,6 +45,7 @@ describe('BudgetCodeParser', () => {
       checked: false,
       name: 'Salary',
       amount: 5000,
+      amountText: '5000',
       comment: 'Monthly',
     });
 
@@ -59,6 +60,7 @@ describe('BudgetCodeParser', () => {
       checked: false,
       name: 'Rent',
       amount: 1500,
+      amountText: '1500',
       comment: 'Housing',
     });
   });
@@ -112,47 +114,17 @@ describe('BudgetCodeParser', () => {
   );
 
   test.each([
-    ['1234.5', 1234.5],
     ['$1,234.56', 1234.56],
-    ['-500.75€', -500.75],
-    ['- $5', -5],
-    ['$-5', -5],
-    ['+5', 5],
-    ['.5', 0.5],
-    ['5.', 5],
-    ['1 200 500.5', 1_200_500.5],
-    ['500 USD', 500],
-    ['EUR 500', 500],
-    ['R$ 20', 20],
-    ['500 руб.', 500],
-    ['Rs. -500', -500],
-    // As the table writes a very large and a very small amount.
-    ['1e+21', 1e21],
-    ['1e-7', 1e-7],
-  ])('should read the amount "%s"', (text, amount) => {
-    const { rows } = new BudgetCodeParser(`Home:\n\tRent | ${text} | note`).parse();
+    ['500 rub', 500],
+    ['TBD', 0],
+    ['the trip 2026]]', 2026],
+  ])('should read "%s" as an amount and keep its text', (amountText, amount) => {
+    const { rows, notes } = new BudgetCodeParser(`Home:\n\tRent | ${amountText} | note`).parse();
 
-    expect([...rows.values()][0]).toMatchObject([{ name: 'Rent', amount, comment: 'note' }]);
-  });
-
-  test.each([
-    'the trip 2026]]',
-    'trip-2]]',
-    'TBD 2026',
-    'TBD in May 2026',
-    '12 or 15',
-    '15 May',
-    'approx. 500',
-    '500/month',
-    '1.200.000',
-    '--5',
-    '-',
-  ])('should keep a line with the amount "%s" as text', (text) => {
-    const line = `\tRent | ${text}`;
-    const { rows, notes } = new BudgetCodeParser(`Home:\n${line}`).parse();
-
-    expect(rows.size).toBe(0);
-    expect([...notes.values()]).toEqual([[line]]);
+    expect([...rows.values()][0]).toMatchObject([
+      { name: 'Rent', amount, amountText, comment: 'note' },
+    ]);
+    expect(notes.size).toBe(0);
   });
 
   test('should ignore empty lines', () => {

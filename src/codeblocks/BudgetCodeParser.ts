@@ -1,5 +1,6 @@
 import type { TableCategories, TableNotes, TableRows, CategoryId, TableRow } from './models';
 import { generateId } from './helpers/generateId';
+import { parseAmount } from './helpers/parseAmount';
 import { splitRowCells } from './helpers/splitRowCells';
 import { BLOCK_TOP_ID, NO_CATEGORY_ID, NO_CATEGORY_NAME } from './helpers/noCategory';
 
@@ -8,17 +9,6 @@ type ParseReturn = {
   rows: TableRows;
   notes: TableNotes;
 };
-
-// ponytail: three capital letters pass as a currency code, so `500 MAY` loses
-// its word. A list of the ISO codes is the way out if that ever matters.
-const CURRENCY = String.raw`(?:[A-Z]{0,3}\p{Sc}|(?!TB[A-D])[A-Z]{3}|(?:usd|eur|[Kk]r|zł|Kč|Ft|[Ll]ei|Rs|руб|р|грн|лв)\.?)`;
-const DIGITS = String.raw`(?:(?:\d{1,3}(?:[\s'’]\d{3})+|\d[\d,]*)(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?`;
-
-/** One number, with a sign and a currency before it or a currency after it. */
-const AMOUNT_PATTERN = new RegExp(
-  String.raw`^([+-]?)\s*${CURRENCY}?\s*([+-]?)\s*(${DIGITS})\s*${CURRENCY}?$`,
-  'u'
-);
 
 export class BudgetCodeParser {
   protected readonly rawData: string[];
@@ -41,19 +31,6 @@ export class BudgetCodeParser {
     return cell === '[x]' || cell === '[X]';
   }
 
-  /** `null` for a text that is not one number: a row cannot hold it. */
-  protected parseAmount(value: string): number | null {
-    if (!value) return 0;
-
-    const match = AMOUNT_PATTERN.exec(value);
-    if (!match) return null;
-
-    const [, sign, signAfterCurrency, digits] = match;
-    const amount = Number(`${sign}${signAfterCurrency}${digits.replaceAll(/[\s,'’]/g, '')}`);
-
-    return isNaN(amount) ? null : amount;
-  }
-
   public parse(): ParseReturn {
     let categoryId: CategoryId = NO_CATEGORY_ID;
     let lineAboveId = BLOCK_TOP_ID;
@@ -70,10 +47,7 @@ export class BudgetCodeParser {
         continue;
       }
 
-      const cells = splitRowCells(line);
-      const amount = this.parseAmount(cells.amount);
-
-      if (!line.includes('|') || amount === null) {
+      if (!line.includes('|')) {
         const notes = this.notes.get(lineAboveId) || [];
         notes.push(line);
 
@@ -81,11 +55,14 @@ export class BudgetCodeParser {
         continue;
       }
 
+      const cells = splitRowCells(line);
+
       const row: TableRow = {
         id: generateId(),
         checked: this.getCheckboxState(cells.checkbox),
         name: cells.name,
-        amount,
+        amount: parseAmount(cells.amount),
+        amountText: cells.amount,
         comment: cells.comment,
       };
 

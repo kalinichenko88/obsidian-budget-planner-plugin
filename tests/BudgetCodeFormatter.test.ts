@@ -1,6 +1,6 @@
 import { expect, test, describe } from 'vitest';
 
-import type { TableStoreValues } from '@/codeblocks/models';
+import type { TableRow, TableStoreValues } from '@/codeblocks/models';
 import { formatBudget } from '@/codeblocks/BudgetCodeFormatter';
 import { BudgetCodeParser } from '@/codeblocks/BudgetCodeParser';
 import { NO_CATEGORY_ID, NO_CATEGORY_NAME } from '@/codeblocks/helpers/noCategory';
@@ -274,6 +274,15 @@ Test:
       expect(result).toContain('Time:');
     });
 
+    test.each(['```Food', ' ```Food', '`````Food'])(
+      'should not let the category name "%s" close the block',
+      (name) => {
+        const result = formatBudget({ categories: new Map([['cat1', name]]), rows: new Map() });
+
+        expect(result).toBe('```budget\nFood:\n```');
+      }
+    );
+
     test('should preserve category name with colon in the middle', () => {
       const categories = new Map();
       categories.set('cat1', 'Food: Weekly');
@@ -383,11 +392,6 @@ Test:
       ['above the first category', 'prose line\nFood:\n\t[ ] | Milk | 2'],
       ['above the first row of a block with no category', 'prose line\n\t[ ] | Milk | 2'],
       ['in a block with nothing else', 'prose line'],
-      ['with a pipe in a link', 'Food:\n\t[ ] | Milk | 2\nsee [[Rome|the trip]]'],
-      [
-        'with a word in place of the amount',
-        'Food:\n\t[ ] | Milk | 2\n\t[ ] | Rent | TBD | in May',
-      ],
       ['with its own indent, order and trailing spaces', 'Food:\n\t- one:\n    - two  \n# three'],
     ])('should keep a line %s', (_place, inner) => {
       expect(formatBudget(new BudgetCodeParser(inner).parse())).toBe(
@@ -402,6 +406,34 @@ Test:
       expect(formatBudget({ ...parsed, categories })).toBe(
         `\`\`\`budget\nprose line\nFood:\n${NO_CATEGORY_NAME}:\n\t[ ] | Milk | 2\n\`\`\``
       );
+    });
+  });
+
+  describe('text of an amount', () => {
+    test.each(['$1,234.56', '500 rub', '12,50', 'TBD', 'until May 2026', '1.200.000'])(
+      'should write "%s" back as it is',
+      (text) => {
+        const inner = `Home:\n\t[ ] | Rent | ${text} | note`;
+
+        expect(formatBudget(new BudgetCodeParser(inner).parse())).toBe(
+          `\`\`\`budget\n${inner}\n\`\`\``
+        );
+      }
+    );
+
+    test('should write the number after an edit, and the text again after Escape', () => {
+      const parsed = new BudgetCodeParser('Home:\n\t[ ] | Rent | TBD').parse();
+      const withAmount = (amount: number): TableStoreValues => {
+        const rows = [...parsed.rows].map(([id, group]): [string, TableRow[]] => {
+          return [id, group.map((row): TableRow => ({ ...row, amount }))];
+        });
+
+        return { ...parsed, rows: new Map(rows) };
+      };
+
+      expect(formatBudget(withAmount(700))).toContain('| Rent | 700\n');
+      // Escape puts the first value back.
+      expect(formatBudget(withAmount(0))).toContain('| Rent | TBD\n');
     });
   });
 
