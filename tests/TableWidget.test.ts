@@ -581,5 +581,6 @@ describe('tableExtension widget reuse', () => {
     const iter = state.field(realTableField).iter();
     expect(state.doc.toString()).toBe(`${BLOCK}\n`);
     expect([iter.from, iter.to]).toEqual([0, BLOCK.length]);
+    expect(iter.value?.spec.widget).toBe(widget);
   });
 });
