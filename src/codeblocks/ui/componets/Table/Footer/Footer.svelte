@@ -28,23 +28,29 @@
   <tr class="summary">
     <th colspan="3">
       <div class="wrapper">
-        <span class="label">{t('count')}</span>
-        <div>
-          {rowsCount}
+        <div class="pair">
+          <span class="label">{t('count')}</span>
+          <span>{rowsCount}</span>
         </div>
         {#if isUncheckedShown}
-          <span class="label">{t('unchecked')}</span>
-          <div>{uncheckedRowsCount}</div>
+          <div class="pair">
+            <span class="label">{t('unchecked')}</span>
+            <span>{uncheckedRowsCount}</span>
+          </div>
         {/if}
       </div>
     </th>
     <th>
       <div class="wrapper">
-        <span class="label">{t('sum')}</span>
-        <div>{moneyFormatter.format(rowsSum)}</div>
+        <div class="pair">
+          <span class="label">{t('sum')}</span>
+          <span>{moneyFormatter.format(rowsSum)}</span>
+        </div>
         {#if isUncheckedSumShown}
-          <span class="label">{t('unchecked')}</span>
-          <div>{moneyFormatter.format(uncheckedRowsSum)}</div>
+          <div class="pair">
+            <span class="label">{t('unchecked')}</span>
+            <span>{moneyFormatter.format(uncheckedRowsSum)}</span>
+          </div>
         {/if}
       </div>
     </th>
@@ -58,23 +64,21 @@
   }
 
   .wrapper {
-    display: grid;
-    grid-template-columns: auto max-content;
     text-align: end;
-    align-items: baseline;
-    justify-items: end;
-    gap: 0 0.5rem;
     padding: var(--size-2-2) var(--size-4-2);
+  }
 
-    @media (max-width: 480px) {
-      grid-template-columns: 1fr;
-      gap: 0;
-    }
+  /* A sum that does not fit beside its label goes under it, inside the column. */
+  .pair {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: end;
+    align-items: baseline;
+    column-gap: 0.5rem;
   }
 
   .label {
     font-size: calc(var(--font-smallest) - 5%);
     font-weight: var(--font-normal);
-    white-space: nowrap;
   }
 </style>

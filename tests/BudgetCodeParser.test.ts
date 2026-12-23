@@ -120,8 +120,8 @@ describe('BudgetCodeParser', () => {
     // As the table writes a very large and a very small amount.
     ['1e+21', 1e21],
     ['1e-7', 1e-7],
-    ['1.2.3e+5', 1.2],
-    ['20e+5', 205],
+    ['1.2.3e+5', 123],
+    ['20e+5', 20],
     ['1e+999', 0],
     ['the trip 2026]]', 2026],
   ])('should read "%s" as an amount and keep its text', (amountText, amount) => {
@@ -206,5 +206,35 @@ describe('BudgetCodeParser', () => {
     const expenseRows = result.rows.get(categoryIds[1]) as TableRow[];
     expect(expenseRows).toHaveLength(1);
     expect(expenseRows[0].name).toBe('Rent');
+  });
+
+  test.each([
+    ['12,50', 12.5],
+    ['200,50 €', 200.5],
+    ['1,5', 1.5],
+    ['0,125', 0.125],
+    ['1,234', 1234],
+    ['1,234,567', 1_234_567],
+    ['1,234.5', 1234.5],
+    ['1.234,56', 1234.56],
+    ['1.200', 1.2],
+    ['1.125', 1.125],
+    ['1.200.000', 1_200_000],
+    ['1 234,56', 1234.56],
+    ['1\u00A0234,56', 1234.56],
+    ["1'234.5", 1234.5],
+    ['Rs. 500', 500],
+    ['.5', 0.5],
+    ['-.5', -0.5],
+    ['$.5', 0.5],
+    ['-$500', -500],
+    ['−500', -500],
+    ['500.', 500],
+    ['500 until May 2026', 500],
+    ['TBD', 0],
+  ])('should read the amount "%s" as %d', (amountText, amount) => {
+    const { rows } = new BudgetCodeParser(`Home:\n\tRent | ${amountText}`).parse();
+
+    expect([...rows.values()][0]).toMatchObject([{ amount, amountText }]);
   });
 });
