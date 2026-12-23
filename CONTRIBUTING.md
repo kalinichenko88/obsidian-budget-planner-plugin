@@ -17,6 +17,8 @@ ln -s "$PWD/dist" /path/to/vault/.obsidian/plugins/budget-planner
 
 Then enable **Budget Planner** in **Settings → Community plugins**.
 
+No test mounts a Svelte component, so check a change to the table in Obsidian. In Claude Code, `/manual-test` does it on macOS: it opens a test vault with the plugin and clicks through the table. It needs Obsidian from an installer of 1.12.7 or later, with **Settings → General → Command line interface** on, its `obsidian` command registered on PATH, and one of your vaults open.
+
 ## The check
 
 CI runs these three commands on every push. Run them before you open a pull request:
