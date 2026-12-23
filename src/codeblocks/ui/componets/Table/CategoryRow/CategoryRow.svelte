@@ -5,6 +5,7 @@
   import { t } from '@/i18n';
 
   import type { CategoryId } from '../../../../models';
+  import { NO_CATEGORY_NAME } from '../../../../helpers/noCategory';
   import type { StoreActions } from '../actions';
   import { STORE_ACTIONS_CONTEXT_KEY } from '../constants';
 
@@ -21,6 +22,17 @@
 
   const { newCategory, deleteCategory, selectRow, updateCategory, toggleEditing } =
     getContext<StoreActions>(STORE_ACTIONS_CONTEXT_KEY);
+
+  // The store and the note keep the marker; the cell shows a label in its place.
+  const isNoCategory = $derived(categoryName === NO_CATEGORY_NAME);
+  let editsNoCategory = false;
+
+  const handleOnEditingChange = (isEditing: boolean): void => {
+    if (isEditing) {
+      editsNoCategory = isNoCategory;
+    }
+    toggleEditing(isEditing);
+  };
 
   export const handleOnMenu = (event: MouseEvent): void => {
     event.preventDefault();
@@ -44,7 +56,9 @@
   };
 
   export const handleOnChange = (value: string | number): void => {
-    const name = String(value);
+    // Escape gives back the label: it stands for the marker, so no category line is written.
+    const name =
+      editsNoCategory && String(value) === t('noCategory') ? NO_CATEGORY_NAME : String(value);
 
     if (name !== categoryName) {
       updateCategory(categoryId, name);
@@ -57,7 +71,11 @@
     <Icon name="grip-vertical" />
   </td>
   <td colspan={4} class="cell">
-    <Editable value={categoryName} onChange={handleOnChange} onEditingChange={toggleEditing} />
+    <Editable
+      value={isNoCategory ? t('noCategory') : categoryName}
+      onChange={handleOnChange}
+      onEditingChange={handleOnEditingChange}
+    />
   </td>
 </tr>
 

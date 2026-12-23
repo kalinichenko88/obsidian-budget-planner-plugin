@@ -90,7 +90,7 @@ The plugin has three modules, by area: `codeblocks` (the table), `settings` and 
 - **Logic:** `createStoreActions` in `actions.ts`.
 - **Data:** `TableStore` (categories and rows), `TableStateStore` (selected row, editing flag), `formatBudget`, the note.
 
-In `codeblocks`, the imports go one way. The editor layer imports the UI and the data layer. The UI imports the models, `generateId` and `i18n`. The data layer imports only its helpers and the models.
+In `codeblocks`, the imports go one way. The editor layer imports the UI and the data layer. The UI imports the models, `generateId`, `helpers/noCategory.ts` and `i18n`. The data layer imports only its helpers and the models.
 
 A component reads a store directly. It changes a store only through an action. `Footer` and `CategoryFooter` calculate the totals themselves, from the store.
 
@@ -137,7 +137,7 @@ The numbers come from the sizes of the project in December 2026: 47 of the 53 co
 
 - **No lost edit.** CodeMirror can destroy a `TableWidget` during an edit, as when the user opens a different note. Each action that changes the data marks the widget as dirty before it changes the store. `destroy()` writes a dirty table to the note before it unmounts the component. When a write fails, the widget stays dirty.
 - **Old versions of Obsidian.** The `minAppVersion` is 1.3.5. Each use of a newer API has a fallback. `SettingTab` has `getSettingDefinitions()` for Obsidian 1.13 and later, and `display()` for the older versions. A comment that the Markdown renderer cannot render shows as plain text. `getLanguage()` is new in 1.8.7: an older app shows the text in English.
-- **The text.** Each string that the user sees, and each name that the plugin writes into the note, goes through `t()` of `i18n`. The one exception is `NO_CATEGORY_NAME`: the parser and the formatter compare a category name with it, so it does not change with the language. Call `t()` when the code runs, not when its module loads: `onload` sets the language after the modules load, so a string that a module computes at load stays English. In the note, the language changes only the text of a new block, a new row and a new category. An existing block keeps its text. The amounts keep the `en-US` format (I-10).
+- **The text.** Each string that the user sees, and each name that the plugin writes into the note, goes through `t()` of `i18n`. The name of the group of the rows above the first category line is the one exception: the store and the note keep `NO_CATEGORY_NAME`, because the parser and the formatter compare a category name with it, and `CategoryRow` shows `t('noCategory')` in its place. Call `t()` when the code runs, not when its module loads: `onload` sets the language after the modules load, so a string that a module computes at load stays English. In the note, the language changes only the text of a new block, a new row and a new category. An existing block keeps its text. The amounts keep the `en-US` format (I-10).
 - **Styles.** Each component holds its own styles, with the CSS variables of Obsidian. The build puts the styles into `main.js`. The plugin has no `styles.css`.
 - **Dependencies at run time.** `nanoid`, `sortablejs` and the Svelte runtime are in the bundle. `obsidian` and the CodeMirror packages are not: Obsidian gives its own copies.
 

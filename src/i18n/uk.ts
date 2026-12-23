@@ -23,6 +23,7 @@ export const UK: Partial<typeof EN> = {
   editComment: 'Редагувати коментар',
   count: 'КІЛЬКІСТЬ:',
   sum: 'РАЗОМ:',
+  noCategory: 'Без категорії',
   unchecked: 'НЕ ПОЗНАЧЕНО:',
   newRowName: 'Новий рядок',
   newCategoryName: 'Нова категорія',

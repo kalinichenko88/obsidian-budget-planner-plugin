@@ -22,6 +22,7 @@ export const EN = {
   editComment: 'Edit comment',
   count: 'COUNT:',
   sum: 'SUM:',
+  noCategory: 'No category',
   unchecked: 'UNCHECKED:',
   // Written into the note.
   newRowName: 'New Row',

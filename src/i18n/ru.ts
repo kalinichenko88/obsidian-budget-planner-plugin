@@ -23,6 +23,7 @@ export const RU: Partial<typeof EN> = {
   editComment: 'Изменить комментарий',
   count: 'КОЛИЧЕСТВО:',
   sum: 'ИТОГО:',
+  noCategory: 'Без категории',
   unchecked: 'НЕ ОТМЕЧЕНО:',
   newRowName: 'Новая строка',
   newCategoryName: 'Новая категория',

@@ -23,6 +23,7 @@ export const ES: Partial<typeof EN> = {
   editComment: 'Editar comentario',
   count: 'CANTIDAD:',
   sum: 'TOTAL:',
+  noCategory: 'Sin categoría',
   unchecked: 'SIN MARCAR:',
   newRowName: 'Nueva fila',
   newCategoryName: 'Nueva categoría',
