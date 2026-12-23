@@ -120,7 +120,7 @@ A component reads a store directly. It changes a store only through an action. `
   Check: grep `from '(@/|(\.\./)+)(Plugin|main|settings|commands)['/]` in `src/codeblocks/`.
 - **I-9.** A file in `src/` imports a different module only through the `index.ts` of that module.
   Check: grep `from '[^']*(settings|commands|codeblocks|i18n)/[^']` in `src/`.
-- **I-10.** Each amount that the table shows goes through `moneyFormatter`. Only the edit field of an amount shows the raw number.
+- **I-10.** Each amount that the table shows goes through `moneyFormatter`. Only the edit field of an amount shows the raw number, and the tooltip of an amount shows its text from the note.
   Check: grep `Intl\.NumberFormat|toLocaleString|toFixed` in `src/` except `src/codeblocks/ui/helpers/moneyFormatter.ts`.
 - **I-13.** `src/i18n/` imports no package and no other module. Thus each file that calls `t()` still keeps I-6 and I-7, and `t()` runs in a plain Node test.
   Check: grep `from '([^.]|\.\./)` in `src/i18n/` except `src/i18n/index.test.ts`.
@@ -147,3 +147,4 @@ The numbers come from the sizes of the project in December 2026: 47 of the 53 co
 An ADR goes into `docs/adr/`.
 
 - [0001 Translation of the plugin's text](adr/0001-plugin-text-translation.md)
+- [0002 Reading of an amount](adr/0002-reading-amounts.md)

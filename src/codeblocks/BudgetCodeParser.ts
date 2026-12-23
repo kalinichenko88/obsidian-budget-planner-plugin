@@ -40,9 +40,10 @@ export class BudgetCodeParser {
       return Number.isFinite(exponential) ? exponential : 0;
     }
 
-    // A space or an apostrophe is part of the number only before three digits.
-    // A leading dot counts only with nothing but a sign or a currency before it.
-    const match = /(?:(?<=^[\s\p{Sc}+\-−]*)\.)?\d(?:[\d.,]|[\s'’](?=\d{3}(?!\d)))*/u.exec(text);
+    // A space or an apostrophe is part of the number only between a digit and
+    // three digits. A leading dot or comma counts unless a letter is before it,
+    // as in `Rs.500`.
+    const match = /(?:(?<![\p{L}.,])[.,])?\d(?:[\d.,]|(?<=\d)[\s'’](?=\d{3}(?!\d)))*/u.exec(text);
 
     if (!match) {
       return 0;
