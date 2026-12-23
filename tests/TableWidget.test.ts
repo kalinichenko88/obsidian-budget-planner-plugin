@@ -439,12 +439,15 @@ describe('TableWidget', () => {
         dispatch: dispatchMock,
       } as unknown as EditorView;
       widget.toDOM(view);
+      vi.runAllTimers();
       (getPrivate(widget, 'tableStore') as TableStore).update((state) => {
         return { ...state, rows: rowsWith('Pending', 1) };
       });
       setPrivate(widget, 'dirty', true);
 
       widget.toDOM(view);
+      // Not inside toDOM(): CodeMirror calls it during an update, where a dispatch throws.
+      expect(dispatchMock).not.toHaveBeenCalled();
       vi.runAllTimers();
 
       expect(dispatchMock).toHaveBeenCalledOnce();
