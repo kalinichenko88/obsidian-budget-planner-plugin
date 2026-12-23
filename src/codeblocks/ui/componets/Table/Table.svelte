@@ -66,7 +66,7 @@
 </script>
 
 <div class="table-container">
-  <table class="table" border="1" {@attach categorySortable}>
+  <table class="table" {@attach categorySortable}>
     <Head />
 
     {#each $tableStore.categories.entries() as [categoryId, categoryName] (categoryId)}
@@ -108,9 +108,14 @@
     margin: 0;
     border-collapse: collapse;
     border-spacing: 0;
-    border-color: var(--table-border-color);
-    border-width: var(--table-border-width);
     table-layout: fixed;
+  }
+
+  /* No `border="1"` on the table: it draws the cells with `inset`, which Chromium shades. */
+  .table,
+  .table :global(th),
+  .table :global(td) {
+    border: var(--table-border-width) solid var(--table-border-color);
   }
 
   :global(.sortable-ghost-row) {
