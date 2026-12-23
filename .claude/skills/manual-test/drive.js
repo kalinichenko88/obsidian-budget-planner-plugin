@@ -13,15 +13,17 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { basename, dirname, join, resolve } from 'node:path';
+import { basename, dirname, isAbsolute, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const SKILL = dirname(fileURLToPath(import.meta.url));
 const REPO = resolve(SKILL, '..', '..', '..');
 const FIXTURES = join(SKILL, 'vault');
-// One vault per checkout: two sessions in two worktrees do not share it.
-const CHECKOUT = createHash('sha256').update(REPO).digest('hex').slice(0, 8);
-const VAULT = join(realpathSync(tmpdir()), `budget-planner-test-${CHECKOUT}`);
+// One vault per checkout and temp folder: Obsidian finds a vault by its folder name, so two
+// paths must not share a name.
+const TMP = realpathSync(tmpdir());
+const CHECKOUT = createHash('sha256').update(`${TMP}\0${REPO}`).digest('hex').slice(0, 8);
+const VAULT = join(TMP, `budget-planner-test-${CHECKOUT}`);
 // The notes as `mark` saw them: `diff` compares with them, so it shows one case only.
 const MARK = `${VAULT}-mark`;
 const PLUGIN_ID = 'budget-planner';
@@ -46,7 +48,9 @@ const cli = (args, inVault = true) => {
     }
     throw error;
   }
-  if (/^(Error|The CLI is unable|Vault not found)/.test(out)) {
+  if (
+    /^(Error|The CLI is unable|Vault not found|Command line interface is not enabled)/.test(out)
+  ) {
     throw new Error(`obsidian ${args[0]}: ${out}`);
   }
   return out;
@@ -160,12 +164,13 @@ const NAMED_KEYS = {
 };
 const MODIFIERS = { Mod: 4, Shift: 8 };
 
-// Cmd+A and text in the editor of the note would replace the note: they go to a table field only.
+// Cmd+A and text in the editor of the note would replace the note, and a space on a checkbox
+// checks it: they go to the text field of a table cell only.
 const assertInField = () => {
   const focus = evaluate(
     "(document.activeElement?.closest('.table-container') ? 'field ' : '') + document.activeElement?.tagName + '.' + document.activeElement?.className"
   );
-  if (!focus.startsWith('field INPUT.')) {
+  if (!focus.startsWith('field INPUT.input')) {
     throw new Error(`the focus is in ${focus}, not in a table field: no keys sent`);
   }
 };
@@ -175,7 +180,7 @@ const assertInField = () => {
 const key = (combo) => {
   const parts = combo.split('+');
   const name = parts.pop();
-  if (!NAMED_KEYS[name] && !/^[a-z]$/i.test(name)) throw new Error(`unknown key: ${name}`);
+  if (!NAMED_KEYS[name] && !/^[a-z]$/.test(name)) throw new Error(`unknown key: ${name}`);
   if (parts.some((m) => !MODIFIERS[m])) throw new Error(`unknown modifier in ${combo}`);
   const modifiers = parts.reduce((sum, m) => sum + MODIFIERS[m], 0);
   if (combo === 'Mod+a' || (!NAMED_KEYS[name] && !modifiers)) assertInField();
@@ -220,25 +225,28 @@ const focus = () => {
 };
 
 const waitFor = (check, what, ms = 20_000) => {
+  let last;
   for (const end = Date.now() + ms; Date.now() < end; sleep(500)) {
     try {
       if (check()) return;
-    } catch {
+    } catch (error) {
       // The window loads or reloads: ask again.
+      last = error;
     }
   }
-  throw new Error(`timed out waiting for ${what}`);
+  throw new Error(`timed out waiting for ${what}${last ? `: ${last.message}` : ''}`);
 };
 
 const ensureObsidian = () => {
   execFileSync('open', ['-a', 'Obsidian']);
   try {
     waitFor(() => cli(['version'], false), 'the Obsidian CLI', 30_000);
-  } catch {
+  } catch (error) {
     throw new Error(
-      'The Obsidian CLI does not answer. Check three things: Settings → General → Command line ' +
+      `${error.message}\nThe Obsidian CLI does not answer. Check three things: Settings → General → Command line ` +
         'interface is on; a vault window is open in Obsidian (the test vault opens from it); ' +
-        '~/.obsidian-cli.sock exists (if not, quit Obsidian and open it again).'
+        '~/.obsidian-cli.sock exists (if not, quit Obsidian and open it again).',
+      { cause: error }
     );
   }
 };
@@ -328,9 +336,10 @@ const diff = (note) => {
 
 // Obsidian puts a relative path in the vault, and the next `open` deletes the vault.
 const shot = (file, selector, index) => {
+  if (!isAbsolute(file)) throw new Error(`give an absolute path, as in the scratchpad: ${file}`);
   focus();
   if (selector) center(selector, index);
-  console.info(cli(['dev:screenshot', `path=${resolve(file)}`]));
+  console.info(cli(['dev:screenshot', `path=${file}`]));
 };
 
 // One call gives the errors since the call before: each group sees only its own.

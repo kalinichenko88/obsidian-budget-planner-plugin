@@ -21,21 +21,25 @@ the same trusted events as from a person. **The note on disk is the result.** Ea
 - macOS, and Obsidian 1.12 or later.
 - `npm install` has run in this checkout: `open` builds the plugin.
 - In Obsidian: **Settings → General → Command line interface** is on, and its `obsidian` command
-  is registered on PATH. If `open` says that the CLI does not answer while the setting is on,
-  `~/.obsidian-cli.sock` is gone: ask the user to quit Obsidian and open it again.
-- One vault window is open in Obsidian: the test vault opens from it, and `close` takes the test
-  vault off the vault list through it.
-- The language of the Obsidian app. The **Expect** lines are for English. In another language the
-  plugin writes the names of a new row and a new category, and the default block, from
-  `src/i18n/<language>.ts`: compare with those strings.
+  is registered on PATH. When `open` says that the CLI does not answer, the first line of its
+  message is the last error of the CLI. When the setting is on but `~/.obsidian-cli.sock` is
+  gone, ask the user to quit Obsidian and open it again.
+- At least one vault window of the user is open in Obsidian: the test vault opens from it, and
+  `close` takes the test vault off the vault list through it.
+- The language of the Obsidian app. The steps and the **Expect** lines give the English text of
+  the plugin. In Spanish, Russian or Ukrainian, the plugin takes its menu items, "No category",
+  the name of a new category and of its first row, and the default block from `src/i18n/es.ts`,
+  `ru.ts` or `uk.ts`: compare with those strings. Other languages get the English text.
 - The test vault opens in its own window, and `open` and `shot` bring Obsidian to the front. Tell
-  the user not to type in Obsidian during the run.
+  the user not to type in Obsidian during the run. One run at a time on a Mac: two runs share the
+  keyboard focus, and the `open` or `shot` of one run takes the focus from a cell of the other.
 
-The vaults of the user stay as they are. Each call to the test vault names it, and each eval
-checks that it runs there. Only `open` and `close` send one message through another vault window:
-the message opens the test vault, or takes it off the vault list. `type`, `paste`, a letter with
-no modifier and `key Mod+a` go only to a field of the table: with the focus anywhere else they stop
-with an error that names the focused element. A click that missed its cell must not let `Mod+a`
+The vaults of the user stay as they are. Each call to the test vault names it with `vault=`, and
+each eval that reads or changes the page first checks that it runs there. Only `open` and `close`
+make calls with no `vault=`, through the vault window that had focus last: `version` and
+`vaults verbose` only read, and `vault-open` and `vault-remove` name the test vault. `type`,
+`paste`, a letter with no modifier and `key Mod+a` go only to the text field of a table cell: with
+the focus anywhere else they stop with an error that names the focused element. A click that missed its cell must not let `Mod+a`
 and the text replace the whole note.
 
 ## Commands
@@ -56,9 +60,9 @@ and the text replace the whole note.
 | `diff [note]`                        | Waits until Obsidian saved the open note, then shows what changed in each note (or one) since the last `mark`. Before the first `mark`, since the fixture. No output: nothing changed.                                                                            |
 | `eval <expression>`                  | Runs JavaScript in the test vault window and prints the result.                                                                                                                                                                                                   |
 | `errors`                             | The JavaScript errors of the window since the last `errors`.                                                                                                                                                                                                      |
-| `shot <file.png> [selector] [n]`     | Brings the window to the front, scrolls match `n` into view, takes a screenshot of the active note. A relative path starts at the current folder. Read the file.                                                                                                  |
+| `shot <file.png> [selector] [n]`     | Brings the window to the front, scrolls match `n` into view, takes a screenshot of the window. The path is absolute, as in the scratchpad. Read the file.                                                                                                         |
 | `cli <command> [key=value]`          | Any Obsidian CLI command in the test vault, as `cli command id=budget-planner:insert`.                                                                                                                                                                            |
-| `close`                              | Closes the test vault window and takes it off the vault list of Obsidian. It stops with an error when the window does not close.                                                                                                                                  |
+| `close`                              | Closes the test vault window and takes it off the vault list of Obsidian. It stops with an error when the window does not close, or when no other vault window is open.                                                                                           |
 
 Each Obsidian call stops after 20 seconds with an error.
 
@@ -110,8 +114,8 @@ For each pass:
    `No errors captured.`
 3. After the last case, for each note with a table, `Plain.md` too: `note` it, then `shot` it
    with `.table-container tfoot` as the selector (for `Two blocks.md`, one shot with `n` 0 and one
-   with `n` 1). Give a path outside the test vault, as the scratchpad. Read each picture: the
-   columns are aligned, the totals show.
+   with `n` 1), to a path in the scratchpad. Read each picture: the columns are aligned, the
+   totals show.
 
 Then `node $D close`, and the report.
 
@@ -239,12 +243,12 @@ path. Say which cases did not run, and why. Say which steps of this skill were w
 
 ## Common mistakes
 
-| Mistake                                           | What happens                                                            | Do this                                                                                            |
-| ------------------------------------------------- | ----------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| A `cat` or a `diff` of the note with another tool | Obsidian saves an edit about two seconds later: the file is old.        | `node $D diff`: it waits for the save.                                                             |
-| No `mark` before a case                           | The diff shows the changes of the earlier cases too.                    | `mark` before each case.                                                                           |
-| `click '.check'`                                  | It clicks the `#` header, and nothing changes.                          | `tr.row .check`.                                                                                   |
-| Menus that are not in `.menu`                     | A native menu of macOS is not in the DOM.                               | `open` turns native menus off for the test vault: run it again after a change to the app settings. |
-| A screenshot with the raw CLI                     | A window behind another app gives an old picture, or `UnknownVizError`. | `shot`: it brings the window to the front first.                                                   |
-| `diff \| sed -n '/Plain/,…'`                      | A range that ends on a note name also ends on a comment with that name. | `diff <note>`.                                                                                     |
-| An `obsidian` command with no `vault=`            | It goes to the vault of the user that was active last.                  | Each command through `drive.js`: it names the test vault.                                          |
+| Mistake                                           | What happens                                                                                                           | Do this                                                                                            |
+| ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| A `cat` or a `diff` of the note with another tool | Obsidian saves an edit about two seconds later: the file is old.                                                       | `node $D diff`: it waits for the save.                                                             |
+| No `mark` before a case                           | The diff shows the changes of the earlier cases too.                                                                   | `mark` before each case.                                                                           |
+| `click '.check'`                                  | It clicks the `#` header, and nothing changes.                                                                         | `tr.row .check`.                                                                                   |
+| Menus that are not in `.menu`                     | A native menu of macOS is not in the DOM.                                                                              | `open` turns native menus off for the test vault: run it again after a change to the app settings. |
+| A screenshot with the raw CLI                     | A window behind another app gives an old picture, or `UnknownVizError`.                                                | `shot`: it brings the window to the front first.                                                   |
+| `diff \| sed -n '/Plain/,…'`                      | A range that ends on a note name also ends on a comment with that name.                                                | `diff <note>`.                                                                                     |
+| An `obsidian` command with no `vault=`            | It goes to the vault that holds the current folder, else to the vault window that had focus last: a vault of the user. | Each command through `drive.js`.                                                                   |
