@@ -68,6 +68,7 @@
 
     th {
       padding: var(--size-2-2) var(--size-4-2);
+      text-align: start;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
