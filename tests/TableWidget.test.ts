@@ -427,6 +427,31 @@ describe('TableWidget', () => {
       expect(get(getPrivate(widget, 'tableStore') as TableStore).rows).toBe(pending);
     });
 
+    test('a change from the table of an earlier mount still reaches the note', () => {
+      // As a context menu that stays open while CodeMirror draws the block again.
+      const widget = new TableWidget(CATEGORIES, ROWS);
+      const { dispatchMock } = setupWidget(widget);
+      const view = getPrivate(widget, 'view') as EditorView;
+      vi.spyOn(view.state, 'field').mockImplementation(((f: unknown) => {
+        return f === mockField ? decoSetOf([[widget, 0, 100]]) : undefined;
+      }) as typeof view.state.field);
+      widget.toDOM(view);
+      const old = vi.mocked(mount).mock.calls.at(-1)?.[1]?.props as {
+        tableStore: TableStore;
+        onTableChange: () => void;
+        markDirty: () => void;
+      };
+
+      widget.toDOM(view);
+      old.markDirty();
+      old.tableStore.update((state) => {
+        return { ...state, rows: rowsWith('Late', 1) };
+      });
+      old.onTableChange();
+
+      expect(dispatchMock.mock.calls.at(-1)?.[0].changes.insert).toContain('Late');
+    });
+
     test('toDOM() writes the store values that a failed write left out of the note', () => {
       const widget = new TableWidget(CATEGORIES, ROWS);
       const dispatchMock = vi.fn();

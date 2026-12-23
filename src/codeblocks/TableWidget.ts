@@ -41,13 +41,15 @@ export class TableWidget extends WidgetType {
   // gives the DOM of one widget, with its mounted table, to another widget.
 
   private createTableStore(): [TableStore, TableStateStore] {
-    // A second mount keeps the values of the first, which can hold a change
-    // that a failed write left out of the note.
-    const tableStore = writable<TableStoreValues>(
-      this.tableStore
-        ? get(this.tableStore)
-        : { rows: this.rows, categories: this.categories, notes: this.notes }
-    );
+    // One store for all mounts: it can hold a change that a failed write left
+    // out of the note, and a menu of an earlier mount can still change it.
+    const tableStore =
+      this.tableStore ??
+      writable<TableStoreValues>({
+        rows: this.rows,
+        categories: this.categories,
+        notes: this.notes,
+      });
     const tableStateStore = writable<TableStateValues>({
       selectedRowId: null,
       isEditing: false,

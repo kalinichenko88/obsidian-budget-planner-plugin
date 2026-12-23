@@ -4,6 +4,9 @@ import { get, writable } from 'svelte/store';
 import { setLanguage } from '@/i18n';
 
 import type { TableStateValues, TableStoreValues } from '../../../models';
+import { formatBudget } from '../../../BudgetCodeFormatter';
+import { BudgetCodeParser } from '../../../BudgetCodeParser';
+import { NO_CATEGORY_ID } from '../../../helpers/noCategory';
 import { createStoreActions, type StoreActions } from './actions';
 import { SortColumn, SortOrder } from './models';
 
@@ -28,7 +31,8 @@ test('moveCategory moves a category above one that has no rows', () => {
   const { moveCategory } = createStoreActions(
     store,
     writable<TableStateValues>({ selectedRowId: null, isEditing: false }),
-    onTableChange
+    onTableChange,
+    vi.fn()
   );
 
   moveCategory('groceries', 0);
@@ -54,6 +58,7 @@ test.each([
   const { newCategory } = createStoreActions(
     store,
     writable<TableStateValues>({ selectedRowId: null, isEditing: false }),
+    vi.fn(),
     vi.fn()
   );
 
@@ -135,9 +140,27 @@ test.each<[string, (actions: StoreActions) => void, [string, string[]][]]>([
     createStoreActions(
       store,
       writable<TableStateValues>({ selectedRowId: null, isEditing: false }),
+      vi.fn(),
       vi.fn()
     )
   );
 
   expect([...(get(store).notes ?? [])]).toEqual(expected);
+});
+
+test('a line below a deleted top row stays when its empty group is deleted', () => {
+  const parsed = new BudgetCodeParser('\t[ ] | Milk | 2\nnote\nFood:\n\t[ ] | Eggs | 3').parse();
+  const store = writable<TableStoreValues>(parsed);
+  const actions = createStoreActions(
+    store,
+    writable<TableStateValues>({ selectedRowId: null, isEditing: false }),
+    vi.fn(),
+    vi.fn()
+  );
+
+  actions.selectRow(parsed.rows.get(NO_CATEGORY_ID)?.[0].id ?? null);
+  actions.deleteSelectedRow();
+  actions.deleteCategory(NO_CATEGORY_ID);
+
+  expect(formatBudget(get(store))).toBe('```budget\nnote\nFood:\n\t[ ] | Eggs | 3\n```');
 });

@@ -47,7 +47,7 @@ A widget stays the same object while its block keeps its start and its text. The
 - `helpers/noCategory.ts` holds the id and the name of the group of the rows above the first category line, and `BLOCK_TOP_ID`, for the two directions.
 - `models/` holds the types that the parts share.
 
-The syntax of a block is in [features.md](features.md). `generateId` makes the ids of the rows and the categories. The ids are not written to the note, so each parse gives new ids. The one exception is the fixed id of the group that the parser makes for the rows above the first category line. `formatBudget` writes no category line for a category with the name of that group while nothing comes before it. The note holds an amount as a plain number.
+The syntax of a block is in [features.md](features.md). `generateId` makes the ids of the rows and the categories. The ids are not written to the note, so each parse gives new ids. The one exception is the fixed id of the group that the parser makes for the rows above the first category line. `formatBudget` writes no category line for a category with the name of that group while no category comes before it. The note holds an amount as a plain number.
 
 **The UI** is in `ui/`. The folder name `componets` is a typo that the project keeps.
 

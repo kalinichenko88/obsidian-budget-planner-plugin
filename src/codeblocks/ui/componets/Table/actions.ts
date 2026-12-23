@@ -4,6 +4,7 @@ import { t } from '@/i18n';
 
 import type { CategoryId, RowId, TableRow, TableStateStore, TableStore } from '../../../models';
 import { generateId } from '../../../helpers/generateId';
+import { BLOCK_TOP_ID, NO_CATEGORY_NAME } from '../../../helpers/noCategory';
 import { SortColumn, SortOrder } from './models';
 
 export interface StoreActions {
@@ -29,7 +30,7 @@ export function createStoreActions(
   store: TableStore,
   tableState: TableStateStore,
   onTableChange: () => void,
-  markDirty?: () => void
+  markDirty: () => void
 ): StoreActions {
   const getCategoryByRowId = (rowId: RowId | null): CategoryId | null => {
     if (rowId === null) {
@@ -68,7 +69,7 @@ export function createStoreActions(
       }
 
       const rowId = generateId();
-      markDirty?.();
+      markDirty();
 
       store.update((state) => {
         const newRows = new Map(state.rows);
@@ -92,7 +93,7 @@ export function createStoreActions(
       onTableChange();
     },
     updateRow: (data: TableRow): void => {
-      markDirty?.();
+      markDirty();
       store.update((state) => {
         const newRows = new Map<CategoryId, TableRow[]>();
         for (const [categoryId, categoryRows] of state.rows) {
@@ -118,7 +119,7 @@ export function createStoreActions(
       if (rowId === null) {
         return;
       }
-      markDirty?.();
+      markDirty();
 
       store.update((state) => {
         const newRows = new Map<CategoryId, TableRow[]>();
@@ -133,7 +134,10 @@ export function createStoreActions(
           // The lines below the deleted row stay in the note, below the line above it.
           const notes = newNotes.get(rowId);
           if (index !== -1 && notes) {
-            const aboveId = categoryRows[index - 1]?.id ?? categoryId;
+            const [[firstId, firstName]] = state.categories;
+            const hasCategoryLine = categoryId !== firstId || firstName !== NO_CATEGORY_NAME;
+            const aboveId =
+              categoryRows[index - 1]?.id ?? (hasCategoryLine ? categoryId : BLOCK_TOP_ID);
             newNotes.set(aboveId, [...(newNotes.get(aboveId) ?? []), ...notes]);
             newNotes.delete(rowId);
           }
@@ -144,7 +148,7 @@ export function createStoreActions(
       onTableChange();
     },
     sortRows: (sortOrder: SortOrder, column: SortColumn): void => {
-      markDirty?.();
+      markDirty();
       store.update((state) => {
         const newRows = new Map<CategoryId, TableRow[]>();
         for (const [categoryId, categoryRows] of state.rows) {
@@ -172,7 +176,7 @@ export function createStoreActions(
     },
     newCategory: (): void => {
       const newRowId = generateId();
-      markDirty?.();
+      markDirty();
 
       store.update((state) => {
         const newCategory = generateId();
@@ -198,7 +202,7 @@ export function createStoreActions(
       onTableChange();
     },
     updateCategory: (categoryId: CategoryId, name: string): void => {
-      markDirty?.();
+      markDirty();
       store.update((state) => {
         const newCategories = new Map(state.categories);
         newCategories.set(categoryId, name);
@@ -208,7 +212,7 @@ export function createStoreActions(
       onTableChange();
     },
     deleteCategory: (categoryId: CategoryId): void => {
-      markDirty?.();
+      markDirty();
       store.update((state) => {
         const newCategories = new Map(state.categories);
         const newRows = new Map(state.rows);
@@ -225,7 +229,7 @@ export function createStoreActions(
       toCategoryId: CategoryId,
       newIndex: number
     ): void => {
-      markDirty?.();
+      markDirty();
       store.update((state) => {
         const sourceRows = state.rows.get(fromCategoryId);
         if (!sourceRows) return state;
@@ -253,7 +257,7 @@ export function createStoreActions(
       onTableChange();
     },
     moveCategory: (categoryId: CategoryId, newIndex: number): void => {
-      markDirty?.();
+      markDirty();
       store.update((state) => {
         const entries = Array.from(state.categories.entries());
 

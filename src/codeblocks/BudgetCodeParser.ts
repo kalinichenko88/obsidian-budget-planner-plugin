@@ -56,7 +56,10 @@ export class BudgetCodeParser {
       }
 
       if (!line.includes('|')) {
-        this.notes.set(lineAboveId, [...(this.notes.get(lineAboveId) ?? []), line]);
+        const notes = this.notes.get(lineAboveId) || [];
+        notes.push(line);
+
+        this.notes.set(lineAboveId, notes);
         continue;
       }
 
