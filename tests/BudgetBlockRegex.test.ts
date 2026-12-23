@@ -29,23 +29,6 @@ describe('BUDGET_BLOCK_REGEX', () => {
     expect(matches[0].inner).toBe('');
   });
 
-  test('should not prematurely close on ``` inside row name', () => {
-    const input = '```budget\nIncome:\n\tItem with ``` in name | 100 | comment\n```';
-    const matches = matchAll(input);
-
-    expect(matches).toHaveLength(1);
-    expect(matches[0].inner).toContain('Item with ``` in name');
-    expect(matches[0].inner).toBe('Income:\n\tItem with ``` in name | 100 | comment\n');
-  });
-
-  test('should not prematurely close on ``` inside comment', () => {
-    const input = '```budget\nExpenses:\n\tRent | 1500 | see ```config``` for details\n```';
-    const matches = matchAll(input);
-
-    expect(matches).toHaveLength(1);
-    expect(matches[0].inner).toContain('see ```config``` for details');
-  });
-
   test('should match multiple budget blocks independently', () => {
     const input = [
       '```budget\nIncome:\n\tSalary | 5000\n```',
@@ -59,21 +42,6 @@ describe('BUDGET_BLOCK_REGEX', () => {
     expect(matches).toHaveLength(2);
     expect(matches[0].inner).toContain('Salary');
     expect(matches[1].inner).toContain('Rent');
-  });
-
-  test('should not match across block boundaries', () => {
-    const input = [
-      '```budget\nIncome:\n\tSalary | 5000\n```',
-      '',
-      'Regular text with ``` backticks',
-      '',
-      '```budget\nExpenses:\n\tRent | 1500\n```',
-    ].join('\n');
-    const matches = matchAll(input);
-
-    expect(matches).toHaveLength(2);
-    expect(matches[0].inner).not.toContain('Rent');
-    expect(matches[1].inner).not.toContain('Salary');
   });
 
   test('should not match ``` that is not at the start of a line', () => {

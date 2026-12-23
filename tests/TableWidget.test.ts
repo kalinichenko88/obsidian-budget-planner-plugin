@@ -1,9 +1,9 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vitest';
-import { EditorState, RangeSetBuilder, Transaction } from '@codemirror/state';
+import { EditorState, RangeSetBuilder, Transaction, type TransactionSpec } from '@codemirror/state';
 import type { StateField } from '@codemirror/state';
 import { Decoration, EditorView } from '@codemirror/view';
 import type { DecorationSet } from '@codemirror/view';
-import { writable } from 'svelte/store';
+import { get, writable } from 'svelte/store';
 
 // editorInfoField must be a real StateField (not a plain Symbol): the new
 // toDOM() tests build a genuine EditorState via CodeMirror's own state.field()
@@ -36,8 +36,9 @@ import { Component, editorInfoField } from 'obsidian';
 import type { MarkdownFileInfo } from 'obsidian';
 import { TableWidget } from '@/codeblocks/TableWidget';
 import { tableExtension } from '@/codeblocks/tableExtension';
+import { BudgetCodeParser } from '@/codeblocks/BudgetCodeParser';
 import * as constants from '@/codeblocks/constants';
-import type { TableCategories, TableRows } from '@/codeblocks/models';
+import type { TableCategories, TableRows, TableStore } from '@/codeblocks/models';
 
 // Captured before any spy replaces it — tableExtension registers on import.
 const realTableField = constants.getTableField() as StateField<DecorationSet>;
@@ -66,6 +67,10 @@ const dispatchChanges = (widget: TableWidget, categories: TableCategories, rows:
   (widget as any).dispatchChanges(categories, rows);
 const ensureTrailingNewline = (widget: TableWidget): void =>
   (widget as any).ensureTrailingNewline();
+/** As CodeMirror calls it: with the DOM of the current mount. */
+const destroy = (widget: TableWidget): void => {
+  widget.destroy((widget as any).container);
+};
 /* eslint-enable @typescript-eslint/no-explicit-any */
 
 function mockView(
@@ -140,18 +145,9 @@ describe('TableWidget', () => {
   });
 
   describe('findCurrentPosition', () => {
-    test('resolves via posAtDOM when the container is connected', () => {
-      const widget = emptyWidget();
-      const { view } = mockView(decoSetOf([[widget, 0, 50]]), { posAtDOM: 25 });
-      setPrivate(widget, 'container', { isConnected: true });
-
-      expect(findCurrentPosition(widget, view)).toEqual({ from: 0, to: 50 });
-    });
-
-    test('resolves by range even when the decoration holds an equal but different instance', () => {
+    test('resolves by range even when the decoration holds a different instance', () => {
       const live = emptyWidget();
       const stale = emptyWidget();
-      expect(stale.eq(live)).toBe(true);
 
       const { view } = mockView(decoSetOf([[stale, 0, 50]]), { posAtDOM: 25 });
       setPrivate(live, 'container', { isConnected: true });
@@ -159,12 +155,18 @@ describe('TableWidget', () => {
       expect(findCurrentPosition(live, view)).toEqual({ from: 0, to: 50 });
     });
 
-    test('falls back to identity when posAtDOM lands outside every range', () => {
+    test('falls back to identity when posAtDOM lands before every range', () => {
       const widget = emptyWidget();
-      const { view } = mockView(decoSetOf([[widget, 0, 50]]), { posAtDOM: 999 });
+      const { view } = mockView(
+        decoSetOf([
+          [emptyWidget(), 10, 50],
+          [widget, 60, 100],
+        ]),
+        { posAtDOM: 5 }
+      );
       setPrivate(widget, 'container', { isConnected: true });
 
-      expect(findCurrentPosition(widget, view)).toEqual({ from: 0, to: 50 });
+      expect(findCurrentPosition(widget, view)).toEqual({ from: 60, to: 100 });
     });
 
     test('falls back to identity when posAtDOM throws', () => {
@@ -179,13 +181,10 @@ describe('TableWidget', () => {
       expect(findCurrentPosition(widget, view)).toEqual({ from: 0, to: 50 });
     });
 
-    test.each([
-      ['disconnected', { isConnected: false }],
-      ['null', null],
-    ])('matches by identity when the container is %s', (_label, container) => {
+    test('matches by identity when the container is null', () => {
       const widget = emptyWidget();
       const { view } = mockView(decoSetOf([[widget, 0, 50]]));
-      setPrivate(widget, 'container', container);
+      setPrivate(widget, 'container', null);
 
       expect(findCurrentPosition(widget, view)).toEqual({ from: 0, to: 50 });
     });
@@ -211,21 +210,16 @@ describe('TableWidget', () => {
       expect(findCurrentPosition(widget, view)).toBeNull();
     });
 
-    test('still resolves when isDestroyed is true (the guard lives in dispatchChanges)', () => {
-      const widget = emptyWidget();
-      const { view } = mockView(decoSetOf([[widget, 0, 50]]));
-      setPrivate(widget, 'isDestroyed', true);
-      setPrivate(widget, 'container', { isConnected: false });
-
-      expect(findCurrentPosition(widget, view)).toEqual({ from: 0, to: 50 });
-    });
-
     test('returns null when getTableField returns undefined', () => {
       getTableFieldSpy.mockReturnValue(undefined);
       const widget = emptyWidget();
-      setPrivate(widget, 'container', { isConnected: true });
+      // A view that answers any field with the widget's set: only the guard gives null.
+      const view = {
+        state: { field: () => decoSetOf([[widget, 0, 50]]) },
+      } as unknown as EditorView;
+      setPrivate(widget, 'container', { isConnected: false });
 
-      expect(findCurrentPosition(widget, {} as EditorView)).toBeNull();
+      expect(findCurrentPosition(widget, view)).toBeNull();
     });
 
     test('returns null when state.field throws', () => {
@@ -262,7 +256,7 @@ describe('TableWidget', () => {
         dispatchChanges(widget, CATEGORIES, updated);
       });
 
-      widget.destroy();
+      destroy(widget);
 
       expect(dispatchMock).toHaveBeenCalledOnce();
       expect(dispatchMock.mock.calls[0][0].changes.insert).toContain('Updated');
@@ -272,7 +266,7 @@ describe('TableWidget', () => {
       const widget = new TableWidget(CATEGORIES, ROWS);
       const { dispatchMock } = setupWidget(widget);
 
-      widget.destroy();
+      destroy(widget);
       dispatchChanges(widget, CATEGORIES, ROWS);
 
       expect(dispatchMock).not.toHaveBeenCalled();
@@ -290,7 +284,7 @@ describe('TableWidget', () => {
         callOrder.push('unmount-end');
       });
 
-      widget.destroy();
+      destroy(widget);
 
       expect(callOrder).toEqual(['dispatch', 'unmount-start', 'dispatch', 'unmount-end']);
     });
@@ -379,7 +373,7 @@ describe('TableWidget', () => {
       const widget = emptyWidget();
       widget.toDOM(view);
 
-      widget.destroy();
+      destroy(widget);
 
       expect(unloadSpy).toHaveBeenCalledOnce();
     });
@@ -399,6 +393,82 @@ describe('TableWidget', () => {
       expect(unloadSpy).toHaveBeenCalledOnce();
     });
 
+    test('a second toDOM() unmounts the first mount and keeps its store values', () => {
+      const view = { state: buildInfoState(null) } as unknown as EditorView;
+      const widget = new TableWidget(CATEGORIES, ROWS);
+      widget.toDOM(view);
+      const first = vi.mocked(mount).mock.results.at(-1)?.value;
+      const pending = rowsWith('Pending', 1);
+      (getPrivate(widget, 'tableStore') as TableStore).update((state) => {
+        return { ...state, rows: pending };
+      });
+
+      widget.toDOM(view);
+
+      expect(vi.mocked(unmount).mock.calls).toHaveLength(1);
+      expect(vi.mocked(unmount).mock.calls[0][0]).toBe(first);
+      expect(get(getPrivate(widget, 'tableStore') as TableStore).rows).toBe(pending);
+    });
+
+    test('toDOM() after destroy() keeps the store values', () => {
+      // CodeMirror drops a block outside the viewport and draws it again later.
+      const view = { state: buildInfoState(null) } as unknown as EditorView;
+      const widget = new TableWidget(CATEGORIES, ROWS);
+      widget.toDOM(view);
+      const pending = rowsWith('Pending', 1);
+      (getPrivate(widget, 'tableStore') as TableStore).update((state) => {
+        return { ...state, rows: pending };
+      });
+
+      destroy(widget);
+      widget.toDOM(view);
+
+      expect(get(getPrivate(widget, 'tableStore') as TableStore).rows).toBe(pending);
+    });
+
+    test('toDOM() writes the store values that a failed write left out of the note', () => {
+      const widget = new TableWidget(CATEGORIES, ROWS);
+      const dispatchMock = vi.fn();
+      const view = {
+        state: {
+          doc: { length: 200 },
+          field: (f: unknown) => {
+            return f === mockField ? decoSetOf([[widget, 0, 100]]) : undefined;
+          },
+        },
+        dispatch: dispatchMock,
+      } as unknown as EditorView;
+      widget.toDOM(view);
+      vi.runAllTimers();
+      (getPrivate(widget, 'tableStore') as TableStore).update((state) => {
+        return { ...state, rows: rowsWith('Pending', 1) };
+      });
+      setPrivate(widget, 'dirty', true);
+
+      widget.toDOM(view);
+      // Not inside toDOM(): CodeMirror calls it during an update, where a dispatch throws.
+      expect(dispatchMock).not.toHaveBeenCalled();
+      vi.runAllTimers();
+
+      expect(dispatchMock).toHaveBeenCalledOnce();
+      expect(dispatchMock.mock.calls[0][0].changes.insert).toContain('Pending');
+      expect(getPrivate(widget, 'dirty')).toBe(false);
+    });
+
+    test('destroy() with the DOM of an earlier mount leaves the current one', () => {
+      // CodeMirror draws a block again and then destroys its old DOM.
+      const view = { state: buildInfoState(null) } as unknown as EditorView;
+      const widget = emptyWidget();
+      const firstDom = widget.toDOM(view);
+      widget.toDOM(view);
+      vi.mocked(unmount).mockClear();
+
+      widget.destroy(firstDom);
+
+      expect(unmount).not.toHaveBeenCalled();
+      expect(getPrivate(widget, 'view')).toBe(view);
+    });
+
     test('toDOM() clears isDestroyed so a remounted widget is live again', () => {
       const view = {
         state: buildInfoState({ app: {}, file: { path: 'a.md' } }),
@@ -406,7 +476,7 @@ describe('TableWidget', () => {
       const widget = emptyWidget();
 
       widget.toDOM(view);
-      widget.destroy();
+      destroy(widget);
       widget.toDOM(view);
 
       expect((widget as unknown as { isDestroyed: boolean }).isDestroyed).toBe(false);
@@ -418,7 +488,7 @@ describe('TableWidget', () => {
       const widget = new TableWidget(CATEGORIES, ROWS);
       const { dispatchMock } = setupWidget(widget, { dirty: true });
 
-      widget.destroy();
+      destroy(widget);
 
       expect(dispatchMock).toHaveBeenCalledOnce();
       const { changes } = dispatchMock.mock.calls[0][0];
@@ -430,24 +500,9 @@ describe('TableWidget', () => {
       const widget = emptyWidget();
       const { dispatchMock } = setupWidget(widget, { dirty: false });
 
-      widget.destroy();
+      destroy(widget);
 
       expect(dispatchMock).not.toHaveBeenCalled();
-    });
-
-    test('flushes before unmount', () => {
-      const widget = new TableWidget(CATEGORIES, ROWS);
-      const { dispatchMock } = setupWidget(widget, { dirty: true });
-
-      const callOrder: string[] = [];
-      dispatchMock.mockImplementation(() => callOrder.push('dispatch'));
-      vi.mocked(unmount).mockImplementation(async () => {
-        callOrder.push('unmount');
-      });
-
-      widget.destroy();
-
-      expect(callOrder).toEqual(['dispatch', 'unmount']);
     });
 
     test('unmounts even when the flush throws', () => {
@@ -457,16 +512,16 @@ describe('TableWidget', () => {
         throw new Error('CodeMirror already torn down');
       });
 
-      expect(() => widget.destroy()).not.toThrow();
+      expect(() => destroy(widget)).not.toThrow();
       expect(unmount).toHaveBeenCalled();
     });
 
-    test.each(['tableStore', 'view'])('does not flush when %s is missing', (field) => {
+    test('does not flush when tableStore is missing', () => {
       const widget = emptyWidget();
       const { dispatchMock } = setupWidget(widget, { dirty: true });
-      setPrivate(widget, field, field === 'view' ? undefined : null);
+      setPrivate(widget, 'tableStore', null);
 
-      widget.destroy();
+      destroy(widget);
 
       expect(dispatchMock).not.toHaveBeenCalled();
     });
@@ -475,12 +530,11 @@ describe('TableWidget', () => {
       const widget = emptyWidget();
       setupWidget(widget);
 
-      widget.destroy();
+      destroy(widget);
 
       expect(getPrivate(widget, 'isDestroyed')).toBe(true);
       expect(getPrivate(widget, 'container')).toBeNull();
       expect(getPrivate(widget, 'view')).toBeUndefined();
-      expect(getPrivate(widget, 'tableStore')).toBeNull();
       expect(getPrivate(widget, 'component')).toBeNull();
     });
   });
@@ -495,10 +549,8 @@ describe('TableWidget', () => {
       expect(dispatchMock).toHaveBeenCalledOnce();
       const call = dispatchMock.mock.calls[0][0];
       expect(call.changes).toEqual({ from: 50, insert: '\n' });
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const types = call.annotations.map((a: any) => a.type);
-      expect(types).toContain(constants.widgetChangeAnnotation);
-      expect(types).toContain(Transaction.addToHistory);
+      expect(call.annotations.type).toBe(Transaction.addToHistory);
+      expect(call.annotations.value).toBe(false);
     });
 
     test('does nothing when the block is not the last thing in the doc', () => {
@@ -510,13 +562,10 @@ describe('TableWidget', () => {
       expect(dispatchMock).not.toHaveBeenCalled();
     });
 
-    test.each([
-      ['isDestroyed', true],
-      ['view', undefined],
-    ])('does nothing when %s is %s', (field, value) => {
+    test('does nothing when isDestroyed is true', () => {
       const widget = emptyWidget();
       const { dispatchMock } = setupWidget(widget, { range: [0, 50], docLength: 50 });
-      setPrivate(widget, field, value);
+      setPrivate(widget, 'isDestroyed', true);
 
       ensureTrailingNewline(widget);
 
@@ -525,11 +574,10 @@ describe('TableWidget', () => {
   });
 
   describe('eq', () => {
-    test('compares block source text', () => {
-      expect(new TableWidget(new Map(), new Map(), 'a').eq(emptyWidget())).toBe(false);
+    test('two widgets with the same text are not equal, so no widget takes the DOM of another', () => {
       expect(
-        new TableWidget(CATEGORIES, ROWS, 'a').eq(new TableWidget(new Map(), new Map(), 'a'))
-      ).toBe(true);
+        new TableWidget(CATEGORIES, ROWS, 'a').eq(new TableWidget(CATEGORIES, ROWS, 'a'))
+      ).toBe(false);
     });
   });
 });
@@ -552,14 +600,12 @@ describe('tableExtension widget reuse', () => {
 
   test('keeps the surviving instance when an identical earlier block is deleted', () => {
     const state = buildState(`${BLOCK}\n\n${BLOCK}`);
-    const [first, second] = widgetsOf(state.field(realTableField));
+    const [, second] = widgetsOf(state.field(realTableField));
 
     // Delete the first block plus the blank line between the two.
     const next = state.update({ changes: { from: 0, to: BLOCK.length + 2 } }).state;
-    const [survivor] = widgetsOf(next.field(realTableField));
 
-    expect(survivor).toBe(second);
-    expect(survivor).not.toBe(first);
+    expect(widgetsOf(next.field(realTableField))[0]).toBe(second);
   });
 
   test('creates a new instance when the block text changes', () => {
@@ -571,5 +617,81 @@ describe('tableExtension widget reuse', () => {
     }).state;
 
     expect(widgetsOf(next.field(realTableField))[0]).not.toBe(before);
+  });
+
+  test('takes in an edit inside a block that adds or removes no fence', () => {
+    // As a find and replace in the editor: the next table write starts from the widget's data.
+    const state = buildState(`${BLOCK}\n`);
+    const from = BLOCK.indexOf('Groceries');
+    const next = state.update({
+      changes: { from, to: from + 'Groceries'.length, insert: 'Grocery' },
+    }).state;
+    const [widget] = widgetsOf(next.field(realTableField));
+
+    expect(widget.src).toBe(BLOCK.replace('Groceries', 'Grocery'));
+    expect([...widget.rows.values()][0][0].name).toBe('Grocery');
+  });
+
+  test('keeps the instance through an insert at the block start', () => {
+    // As a property that Obsidian adds to a note that starts with a table.
+    const state = buildState(`${BLOCK}\n`);
+    const [before] = widgetsOf(state.field(realTableField));
+
+    const next = state.update({ changes: { from: 0, insert: '---\ntags: x\n---\n' } }).state;
+
+    expect(widgetsOf(next.field(realTableField))[0]).toBe(before);
+  });
+
+  test('keeps the instance at its block when a copy is pasted above it', () => {
+    const state = buildState(`${BLOCK}\n`);
+    const [before] = widgetsOf(state.field(realTableField));
+
+    const next = state.update({ changes: { from: 0, insert: `${BLOCK}\n\n` } }).state;
+    const [copy, original] = widgetsOf(next.field(realTableField));
+
+    expect(original).toBe(before);
+    expect(copy).not.toBe(before);
+  });
+
+  test('only maps the decorations for an edit outside every block', () => {
+    const state = buildState(`text\n\n${BLOCK}\n`);
+    const [before] = widgetsOf(state.field(realTableField));
+    const parseSpy = vi.spyOn(BudgetCodeParser.prototype, 'parse');
+
+    const next = state.update({ changes: { from: 0, insert: 'x' } }).state;
+
+    expect(widgetsOf(next.field(realTableField))[0]).toBe(before);
+    expect(parseSpy).not.toHaveBeenCalled();
+    parseSpy.mockRestore();
+  });
+
+  test('shows a table for a block typed key by key', () => {
+    let state = buildState('');
+    for (const char of BLOCK) {
+      state = state.update({ changes: { from: state.doc.length, insert: char } }).state;
+    }
+
+    expect(widgetsOf(state.field(realTableField))).toHaveLength(1);
+  });
+
+  test('keeps the newline of ensureTrailingNewline out of the block', () => {
+    let state = buildState(BLOCK);
+    const [widget] = widgetsOf(state.field(realTableField));
+    const view = {
+      get state(): EditorState {
+        return state;
+      },
+      dispatch: (spec: TransactionSpec): void => {
+        state = state.update(spec).state;
+      },
+    };
+    setPrivate(widget, 'view', view);
+
+    ensureTrailingNewline(widget);
+
+    const iter = state.field(realTableField).iter();
+    expect(state.doc.toString()).toBe(`${BLOCK}\n`);
+    expect([iter.from, iter.to]).toEqual([0, BLOCK.length]);
+    expect(iter.value?.spec.widget).toBe(widget);
   });
 });

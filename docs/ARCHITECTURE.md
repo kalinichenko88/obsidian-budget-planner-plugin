@@ -15,7 +15,7 @@ The table and the note stay in sync in three steps:
 2. **Change.** A component calls an action. The action updates a store.
 3. **Write.** In the same call, the action calls `onTableChange`. `TableWidget` formats the store with `formatBudget` and replaces the whole block in the note with one CodeMirror transaction.
 
-A change whose added or removed text holds no code fence marker only maps the positions of the decorations. Any other change makes `tableExtension` build the decorations again, and parse each block again.
+A write of the table only maps the positions of the decorations. So does a change that touches no block and no line with a code fence marker. Any other change makes `tableExtension` build the decorations again, and parse each block again.
 
 ## Codemap
 
@@ -32,12 +32,12 @@ All the code of the table. It has three parts.
 - `tableExtension.ts` holds a `StateField` of decorations. It finds each block with `BUDGET_BLOCK_REGEX` and replaces the block with a `TableWidget`.
 - `TableWidget.ts` is the CodeMirror `WidgetType`. It mounts the Svelte `Table` and writes each change of the table to the note.
 - `constants.ts` holds the regex, `widgetChangeAnnotation`, and a registry of the `StateField` (`registerTableField`, `getTableField`). `tableExtension` imports `TableWidget`, so `TableWidget` gets the field from the registry, not from an import.
-- `helpers/changesAffectBlockStructure.ts` tells whether a transaction adds or removes a code fence marker.
+- `helpers/changesAffectBlockStructure.ts` tells whether a transaction changes a line that holds a code fence marker.
 
-A widget must stay the same object while its block is in the note. The callbacks of a mounted table point to their widget. The widget finds its block by the position of its DOM. When the DOM is not in the document, as when the user opens a different note, the widget finds the block by its own instance in the decoration set. Two rules keep the instance:
+A widget stays the same object while its block keeps its start and its text. The callbacks of a mounted table point to their widget. The widget finds its block by the position of its DOM. When the DOM is not in the document, as when the user opens a different note, the widget finds the block by its own instance in the decoration set. Two rules keep the instance:
 
-- For a transaction that a widget dispatched, and for a change with no code fence marker, `tableExtension` only maps the positions of the decorations.
-- When `tableExtension` builds the decorations again, it keeps the old widget of a block when the old range survives the change, starts where the block starts now, and holds the same text. `eq()` compares `src`, the block text of the widget, and the widget updates `src` on each write.
+- For a write of the table, and for a change that touches no block and no line with a code fence marker, `tableExtension` only maps the positions of the decorations. A change inside a block or at its edge builds them again, so the table shows an edit from outside it.
+- When `tableExtension` builds the decorations again, it keeps the old widget of a block when the old widget starts where the block starts now and holds the same text. The widget updates `src`, its block text, on each write. `TableWidget` has no `eq()`, so CodeMirror never gives the DOM of one widget to another. CodeMirror can draw a widget again before it destroys the old DOM: `toDOM()` unmounts the earlier table first, and `destroy()` acts only on the current DOM.
 
 **The data layer** changes the block text into data and back.
 
@@ -105,8 +105,8 @@ A component reads a store directly. It changes a store only through an action. `
   Check: grep `saveData|loadData|[lL]ocalStorage|sessionStorage|indexedDB` in `src/codeblocks/`.
 - **I-2.** Only `TableWidget.ts` calls `dispatch` on an `EditorView`. The insert command changes the note through the Obsidian `Editor`.
   Check: grep `dispatch\(` in `src/` except `src/codeblocks/TableWidget.ts`.
-- **I-3.** Each transaction that `TableWidget` dispatches has `widgetChangeAnnotation`.
-  A write of the table replaces the whole block, its fences too. Without the annotation, `tableExtension` would build the decorations again and replace the table that the user edits.
+- **I-3.** Each write of the table has `widgetChangeAnnotation`.
+  A write of the table replaces the whole block, its fences too. Without the annotation, `tableExtension` would build the decorations again and replace the table that the user edits. The newline that `ensureTrailingNewline` adds below the last block has no annotation: a mapped range would take the newline in. The build keeps the widget, because the text and the start of its block stay the same.
 - **I-4.** Only `actions.ts` changes a store.
   Check: grep `(store|Store|State)\.(update|set)\(|\$[A-Za-z]*(store|Store|State)[A-Za-z.]* *[-+*/]?=[^=]|bind:[a-z]+=\{\$` in `src/` except `src/codeblocks/ui/componets/Table/actions.ts`.
 - **I-5.** An action writes to the note before it returns: `actions.ts` has no timer, no debounce, no `await` and no `.then`.
@@ -135,7 +135,7 @@ The numbers come from the sizes of the project in December 2026: 47 of the 53 co
 
 ## Cross-cutting concerns
 
-- **No lost edit.** CodeMirror can destroy a `TableWidget` during an edit, as when the user opens a different note. Each action that changes the data marks the widget as dirty before it changes the store. `destroy()` writes a dirty table to the note before it unmounts the component. When a write fails, the widget stays dirty.
+- **No lost edit.** CodeMirror can destroy a `TableWidget` during an edit, as when the user opens a different note. Each action that changes the data marks the widget as dirty before it changes the store. `destroy()` writes a dirty table to the note before it unmounts the component. When a write fails, the widget stays dirty and keeps its store, and the next draw of the widget writes the store after the CodeMirror update.
 - **Old versions of Obsidian.** The `minAppVersion` is 1.3.5. Each use of a newer API has a fallback. `SettingTab` has `getSettingDefinitions()` for Obsidian 1.13 and later, and `display()` for the older versions. A comment that the Markdown renderer cannot render shows as plain text. `getLanguage()` is new in 1.8.7: an older app shows the text in English.
 - **The text.** Each string that the user sees, and each name that the plugin writes into the note, goes through `t()` of `i18n`. The name of the group of the rows above the first category line is the one exception: the store and the note keep `NO_CATEGORY_NAME`, because the parser and the formatter compare a category name with it, and `CategoryRow` shows `t('noCategory')` in its place. Call `t()` when the code runs, not when its module loads: `onload` sets the language after the modules load, so a string that a module computes at load stays English. In the note, the language changes only the text of a new block, a new row and a new category. An existing block keeps its text. The amounts keep the `en-US` format (I-10).
 - **Styles.** Each component holds its own styles, with the CSS variables of Obsidian. The build puts the styles into `main.js`. The plugin has no `styles.css`.
