@@ -8,7 +8,7 @@ export function renderMarkdown(el: HTMLElement, source: string, md: MarkdownCont
   // runs, a slow render must not land on top of a newer one. The flag lives in
   // this call, so one cell never drops the render of another.
   let isCurrent = true;
-  const staging = document.createElement('div');
+  const staging = createDiv();
 
   // One child per render, released by the cleanup. Registering on the
   // widget-lifetime component instead piles up a render child per edit,

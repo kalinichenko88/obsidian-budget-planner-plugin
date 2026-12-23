@@ -42,17 +42,19 @@ export class BudgetCodeParser {
 
     // A leading dot or comma starts the number, unless it ends a currency, as in
     // `Rs.500`, `S/.500` or `₨.500`.
-    const start = text.search(/(?:(?<![\p{L}\p{M}₨/.,])[.,])?\d/u);
+    // The first group is the character before that dot: iOS has no lookbehind.
+    const first = /\d|(^|[^\p{L}\p{M}₨/.,])[.,]\d/u.exec(text);
 
-    if (start === -1) {
+    if (!first) {
       return 0;
     }
 
+    const start = first.index + (first[1]?.length ?? 0);
+
     // A space or an apostrophe is part of the number only between a digit and
-    // three digits, and not after a `.` or a `,` of the number. The slice keeps
-    // a dot before the number out of that lookbehind.
+    // three digits, and not after a `.` or a `,` of the number.
     const match =
-      /^[.,]?(?:[\d.,]|(?<=\d)(?<![.,]\d+)[\s'’](?=\d{3}(?!\d)))+/u.exec(text.slice(start))?.[0] ??
+      /^(?:[.,][\d.,]*|\d+(?:[\s'’]\d{3}(?!\d))*(?:[.,][\d.,]*)?)/u.exec(text.slice(start))?.[0] ??
       '';
 
     const number = match.replaceAll(/[\s'’]/g, '').replace(/[.,]+$/, '');
@@ -68,7 +70,7 @@ export class BudgetCodeParser {
     const whole = number.slice(0, decimalAt).replaceAll(/[.,]/g, '');
     const amount = Number(`${whole}.${number.slice(decimalAt + 1)}`);
     // A hyphen between two letters is part of a word, as in `Wi-Fi 30`.
-    const isNegative = /−|(?<![\p{L}\p{M}])-|-(?!\p{L})/u.test(text.slice(0, start));
+    const isNegative = /−|(^|[^\p{L}\p{M}])-|-(?!\p{L})/u.test(text.slice(0, start));
 
     if (!Number.isFinite(amount)) {
       return 0;

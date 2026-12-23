@@ -123,7 +123,7 @@ export class TableWidget extends WidgetType {
 
     this.categories = values.categories;
     this.rows = values.rows;
-    this.notes = values.notes ?? new Map();
+    this.notes = values.notes ?? new Map<string, string[]>();
     this.src = newText;
 
     return true;

@@ -12,10 +12,8 @@ import { renderMarkdown } from './renderMarkdown';
 type FakeNode = { childNodes: string[] };
 
 // The suite runs in Node: the staging div only has to carry what render puts in it.
-vi.stubGlobal('document', {
-  createElement: (): FakeNode => {
-    return { childNodes: [] };
-  },
+vi.stubGlobal('createDiv', (): FakeNode => {
+  return { childNodes: [] };
 });
 
 const render = vi.mocked(MarkdownRenderer.render);

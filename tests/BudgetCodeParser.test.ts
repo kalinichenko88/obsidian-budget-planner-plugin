@@ -258,6 +258,11 @@ describe('BudgetCodeParser', () => {
     ['...500', 500],
     ['1\u2019234.50', 1234.5],
     ['1234,567', 1234.567],
+    ['1 000 000', 1_000_000],
+    ['1.500 000', 1.5],
+    ['1,000 000', 1000],
+    ['5.5', 5.5],
+    ['.5 000', 0.5],
     ['9'.repeat(400), 0],
   ])('should read the amount "%s" as %d', (amountText, amount) => {
     const { rows } = new BudgetCodeParser(`Home:\n\tRent | ${amountText}`).parse();

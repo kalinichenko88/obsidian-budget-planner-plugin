@@ -60,6 +60,14 @@ export default [
       'unicorn/throw-new-error': 'error',
       'unicorn/prefer-dom-node-append': 'error',
       'unicorn/prefer-dom-node-remove': 'error',
+      // iOS below 16.4 cannot parse a lookbehind, and the whole plugin fails to load.
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: 'Literal[regex.pattern=/\\(\\?<[=!]/]',
+          message: 'No regex lookbehind: iOS below 16.4 cannot parse it.',
+        },
+      ],
     },
   },
 
