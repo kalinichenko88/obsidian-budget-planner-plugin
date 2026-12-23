@@ -1,6 +1,6 @@
 <script lang="ts">
   import { get } from 'svelte/store';
-  import { onDestroy, onMount, setContext, untrack } from 'svelte';
+  import { setContext, untrack } from 'svelte';
 
   import { t } from '@/i18n';
 
@@ -25,7 +25,7 @@
   import CategoryFooter from './CategoryFooter/CategoryFooter.svelte';
   import Footer from './Footer/Footer.svelte';
   import AddRow from './AddRow/AddRow.svelte';
-  import { DragAndDropManager } from './DragAndDrop/DragAndDropManager';
+  import { createSortables } from './DragAndDrop/sortable.svelte';
 
   type Props = {
     tableStore: TableStore;
@@ -60,43 +60,17 @@
   setContext(STORE_ACTIONS_CONTEXT_KEY, storeActions);
 
   const { newCategory, newRow } = storeActions;
-  let tableEl: HTMLTableElement;
-  let dndManager: DragAndDropManager | null = null;
-
-  onMount(() => {
-    dndManager = new DragAndDropManager(tableEl, storeActions);
-    dndManager.init();
-  });
-
-  onDestroy(() => {
-    dndManager?.destroy();
-  });
-
-  let prevStructure = '';
-  $effect(() => {
-    const cats = [...$tableStore.categories.keys()].join(',');
-    const rows = [...$tableStore.rows.values()].flatMap((rs) => rs.map((r) => r.id)).join(',');
-    const structure = cats + '|' + rows;
-
-    if (structure !== prevStructure) {
-      prevStructure = structure;
-      queueMicrotask(() => {
-        dndManager?.refresh();
-      });
-    }
-  });
-
-  $effect(() => {
-    dndManager?.setDisabled($tableStateStore.isEditing);
+  const { categorySortable, rowSortable } = createSortables(storeActions, () => {
+    return $tableStateStore.isEditing;
   });
 </script>
 
 <div class="table-container">
-  <table class="table" border="1" bind:this={tableEl}>
+  <table class="table" border="1" {@attach categorySortable}>
     <Head />
 
     {#each $tableStore.categories.entries() as [categoryId, categoryName] (categoryId)}
-      <tbody class="category-group" data-category-id={categoryId}>
+      <tbody class="category-group" data-category-id={categoryId} {@attach rowSortable}>
         <CategoryRow
           {categoryId}
           {categoryName}

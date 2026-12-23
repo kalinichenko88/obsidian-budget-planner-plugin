@@ -53,7 +53,7 @@ The syntax of a block is in [features.md](features.md). `generateId` makes the i
 
 - `ui/componets/Table/Table.svelte` is the root component. Each component of the table is in a folder with its name, as `Row/Row.svelte`.
 - `actions.ts` holds `createStoreActions`: each change of the table, as add, edit, delete, sort and move.
-- `DragAndDrop/DragAndDropManager.ts` connects `sortablejs` to the actions. After a drop it puts the DOM back and calls an action, so that Svelte, not `sortablejs`, moves the row.
+- `DragAndDrop/sortable.svelte.ts` connects `sortablejs` to the actions. `createSortables` gives two Svelte attachments: one for the `<table>` that moves the categories, and one for each category `<tbody>` that moves the rows. Svelte creates and destroys a `Sortable` with its element. After a drop the attachment puts the DOM back and calls an action, so that Svelte, not `sortablejs`, moves the row.
 - `Editable/renderMarkdown.ts` renders a comment with the Markdown renderer of Obsidian.
 - `ui/helpers/moneyFormatter.ts` formats each amount on the screen.
 
@@ -85,7 +85,7 @@ The plugin has three modules, by area: `codeblocks` (the table), `settings` and 
 ## Layers
 
 - **Edge to the editor:** `tableExtension`, `TableWidget`.
-- **Edge to the user:** the Svelte components, `DragAndDropManager`, `SettingTab`, the command.
+- **Edge to the user:** the Svelte components, `createSortables`, `SettingTab`, the command.
 - **Check at the edge:** `BudgetCodeParser`. It changes the text of the note into typed rows one time, before the table gets them.
 - **Logic:** `createStoreActions` in `actions.ts`.
 - **Data:** `TableStore` (categories and rows), `TableStateStore` (selected row, editing flag), `formatBudget`, the note.
