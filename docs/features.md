@@ -34,7 +34,7 @@ Entertainment:
   - One dot is always the decimal mark: `1.200` is `1.2`.
   - One comma separates thousands in the form `1,234` only. Else it is the decimal mark: `12,50` is `12.5`, and `0,125` is `0.125`.
   - A repeated `.` or `,` separates thousands: `1.200.000`. A space or an apostrophe between a digit and three digits does too, before the decimal mark: `1 234,56`.
-  - A `.` or a `,` right before the first digit starts the number: `.5` and `CHF .50` are `0.5`. After a letter it does not: `Rs.500` is `500`, and `CHF.50` is `50`.
+  - A `.` or a `,` right before the first digit starts the number: `.5` and `CHF .50` are `0.5`. After a letter, `₨` or `/` it does not: `Rs.500` and `S/.500` are `500`, and `CHF.50` is `50`.
 - The note keeps the text of the amount as you typed it, as `$500` or `TBD`, until you give the row a different amount in the table. In place of an empty amount, the plugin writes `0`. Point at an amount to see that text.
 
 ## Adding a new code block

@@ -40,19 +40,22 @@ export class BudgetCodeParser {
       return Number.isFinite(exponential) ? exponential : 0;
     }
 
-    // A space or an apostrophe is part of the number only between a digit and
-    // three digits, and not after a `.` or a `,`. A leading dot or comma counts
-    // unless a letter or its mark is before it, as in `Rs.500`.
-    const match =
-      /(?:(?<![\p{L}\p{M}.,])[.,])?\d(?:[\d.,]|(?<=\d)(?<![.,]\d+)[\s'’](?=\d{3}(?!\d)))*/u.exec(
-        text
-      );
+    // A leading dot or comma starts the number, unless it ends a currency, as in
+    // `Rs.500`, `S/.500` or `₨.500`.
+    const start = text.search(/(?:(?<![\p{L}\p{M}₨/.,])[.,])?\d/u);
 
-    if (!match) {
+    if (start === -1) {
       return 0;
     }
 
-    const number = match[0].replaceAll(/[\s'’]/g, '').replace(/[.,]+$/, '');
+    // A space or an apostrophe is part of the number only between a digit and
+    // three digits, and not after a `.` or a `,` of the number. The slice keeps
+    // a dot before the number out of that lookbehind.
+    const match =
+      /^[.,]?(?:[\d.,]|(?<=\d)(?<![.,]\d+)[\s'’](?=\d{3}(?!\d)))+/u.exec(text.slice(start))?.[0] ??
+      '';
+
+    const number = match.replaceAll(/[\s'’]/g, '').replace(/[.,]+$/, '');
     const separators = number.match(/[.,]/g) ?? [];
     const last = separators.at(-1);
     // One dot is always decimal: the table writes `1.125` itself.
@@ -64,7 +67,7 @@ export class BudgetCodeParser {
     const decimalAt = last && !isGrouping ? number.lastIndexOf(last) : number.length;
     const whole = number.slice(0, decimalAt).replaceAll(/[.,]/g, '');
     const amount = Number(`${whole}.${number.slice(decimalAt + 1)}`);
-    const isNegative = /[-−]/.test(text.slice(0, match.index));
+    const isNegative = /[-−]/.test(text.slice(0, start));
 
     if (!Number.isFinite(amount)) {
       return 0;
