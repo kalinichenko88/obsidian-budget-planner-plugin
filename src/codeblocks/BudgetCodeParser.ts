@@ -41,9 +41,12 @@ export class BudgetCodeParser {
     }
 
     // A space or an apostrophe is part of the number only between a digit and
-    // three digits. A leading dot or comma counts unless a letter is before it,
-    // as in `Rs.500`.
-    const match = /(?:(?<![\p{L}.,])[.,])?\d(?:[\d.,]|(?<=\d)[\s'’](?=\d{3}(?!\d)))*/u.exec(text);
+    // three digits, and not after a `.` or a `,`. A leading dot or comma counts
+    // unless a letter or its mark is before it, as in `Rs.500`.
+    const match =
+      /(?:(?<![\p{L}\p{M}.,])[.,])?\d(?:[\d.,]|(?<=\d)(?<![.,]\d+)[\s'’](?=\d{3}(?!\d)))*/u.exec(
+        text
+      );
 
     if (!match) {
       return 0;

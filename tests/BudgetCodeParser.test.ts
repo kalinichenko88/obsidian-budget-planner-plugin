@@ -236,6 +236,9 @@ describe('BudgetCodeParser', () => {
     ['€,50', 0.5],
     ['Rs.500', 500],
     ['500, 600', 500],
+    ['रु.500', 500],
+    ['4.99 365', 4.99],
+    ['12,50 100', 12.5],
     ['500 until May 2026', 500],
     ['TBD', 0],
   ])('should read the amount "%s" as %d', (amountText, amount) => {
