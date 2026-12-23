@@ -555,12 +555,26 @@ describe('tableExtension widget reuse', () => {
     expect([...widget.rows.values()][0][0].name).toBe('Grocery');
   });
 
-  test('keeps the instance when text is inserted right at the start of a block', () => {
+  const FRONT_MATTER = '---\ntags: x\n---\n';
+
+  test.each([
     // As a property that Obsidian adds to a note that starts with a table.
-    const state = buildState(`${BLOCK}\n`);
+    ['an insert at the block start', `${BLOCK}\n`, { from: 0, insert: FRONT_MATTER }],
+    [
+      'a replace of the whole note',
+      `${BLOCK}\n`,
+      { from: 0, to: BLOCK.length + 1, insert: `${FRONT_MATTER}${BLOCK}\n` },
+    ],
+    [
+      'a paste of the same block from the line above',
+      `intro\n${BLOCK}\n`,
+      { from: 5, to: 6 + BLOCK.length, insert: BLOCK },
+    ],
+  ])('keeps the instance through %s', (_shape, doc, changes) => {
+    const state = buildState(doc);
     const [before] = widgetsOf(state.field(realTableField));
 
-    const next = state.update({ changes: { from: 0, insert: '---\ntags: x\n---\n' } }).state;
+    const next = state.update({ changes }).state;
 
     expect(widgetsOf(next.field(realTableField))[0]).toBe(before);
   });
