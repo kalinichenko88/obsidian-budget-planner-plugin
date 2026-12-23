@@ -4,9 +4,7 @@ import { get, writable } from 'svelte/store';
 import { setLanguage } from '@/i18n';
 
 import type { TableStateValues, TableStoreValues } from '../../../models';
-import { formatBudget } from '../../../BudgetCodeFormatter';
-import { BudgetCodeParser } from '../../../BudgetCodeParser';
-import { NO_CATEGORY_ID } from '../../../helpers/noCategory';
+import { BLOCK_TOP_ID, NO_CATEGORY_ID, NO_CATEGORY_NAME } from '../../../helpers/noCategory';
 import { createStoreActions, type StoreActions } from './actions';
 import { SortColumn, SortOrder } from './models';
 
@@ -148,19 +146,32 @@ test.each<[string, (actions: StoreActions) => void, [string, string[]][]]>([
   expect([...(get(store).notes ?? [])]).toEqual(expected);
 });
 
-test('a line below a deleted top row stays when its empty group is deleted', () => {
-  const parsed = new BudgetCodeParser('\t[ ] | Milk | 2\nnote\nFood:\n\t[ ] | Eggs | 3').parse();
-  const store = writable<TableStoreValues>(parsed);
+test('deleting the no-category group keeps the lines that are below no row, in their order', () => {
+  const store = writable<TableStoreValues>({
+    categories: new Map([
+      ['food', 'Food'],
+      [NO_CATEGORY_ID, NO_CATEGORY_NAME],
+    ]),
+    rows: new Map([
+      [NO_CATEGORY_ID, [{ id: 'r1', checked: false, name: 'Milk', amount: 2, comment: '' }]],
+    ]),
+    notes: new Map([
+      [BLOCK_TOP_ID, ['top']],
+      [NO_CATEGORY_ID, ['below the group']],
+      ['r1', ['below r1']],
+    ]),
+  });
   const actions = createStoreActions(
     store,
-    writable<TableStateValues>({ selectedRowId: null, isEditing: false }),
+    writable<TableStateValues>({ selectedRowId: 'r1', isEditing: false }),
     vi.fn(),
     vi.fn()
   );
 
-  actions.selectRow(parsed.rows.get(NO_CATEGORY_ID)?.[0].id ?? null);
+  // The empty group can come first again: then it has no category line of its own.
   actions.deleteSelectedRow();
+  actions.moveCategory(NO_CATEGORY_ID, 0);
   actions.deleteCategory(NO_CATEGORY_ID);
 
-  expect(formatBudget(get(store))).toBe('```budget\nnote\nFood:\n\t[ ] | Eggs | 3\n```');
+  expect(get(store).notes?.get(BLOCK_TOP_ID)).toEqual(['top', 'below the group', 'below r1']);
 });

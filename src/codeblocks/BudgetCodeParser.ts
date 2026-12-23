@@ -30,13 +30,13 @@ export class BudgetCodeParser {
     return cell === '[x]' || cell === '[X]';
   }
 
-  protected parseAmount(value: string): number {
-    if (!value || value.trim() === '') return 0;
+  /** `null` for a text that is not a number: a row cannot hold it. */
+  protected parseAmount(value: string): number | null {
+    if (!value) return 0;
 
-    const sanitized = value.replaceAll(/[^\d.-]/g, '');
-    const amount = parseFloat(sanitized);
+    const amount = parseFloat(value.replaceAll(/[^\d.-]/g, ''));
 
-    return isNaN(amount) ? 0 : amount;
+    return isNaN(amount) ? null : amount;
   }
 
   public parse(): ParseReturn {
@@ -55,7 +55,10 @@ export class BudgetCodeParser {
         continue;
       }
 
-      if (!line.includes('|')) {
+      const cells = splitRowCells(line);
+      const amount = this.parseAmount(cells.amount);
+
+      if (!line.includes('|') || amount === null) {
         const notes = this.notes.get(lineAboveId) || [];
         notes.push(line);
 
@@ -63,13 +66,11 @@ export class BudgetCodeParser {
         continue;
       }
 
-      const cells = splitRowCells(line);
-
       const row: TableRow = {
         id: generateId(),
         checked: this.getCheckboxState(cells.checkbox),
         name: cells.name,
-        amount: this.parseAmount(cells.amount),
+        amount,
         comment: cells.comment,
       };
 

@@ -383,6 +383,11 @@ Test:
       ['above the first category', 'prose line\nFood:\n\t[ ] | Milk | 2'],
       ['above the first row of a block with no category', 'prose line\n\t[ ] | Milk | 2'],
       ['in a block with nothing else', 'prose line'],
+      ['with a pipe in a link', 'Food:\n\t[ ] | Milk | 2\nsee [[Rome|the trip]]'],
+      [
+        'with a word in place of the amount',
+        'Food:\n\t[ ] | Milk | 2\n\t[ ] | Rent | TBD | in May',
+      ],
       ['with its own indent, order and trailing spaces', 'Food:\n\t- one:\n    - two  \n# three'],
     ])('should keep a line %s', (_place, inner) => {
       expect(formatBudget(new BudgetCodeParser(inner).parse())).toBe(

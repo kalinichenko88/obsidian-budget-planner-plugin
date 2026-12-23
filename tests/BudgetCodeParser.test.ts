@@ -101,6 +101,16 @@ describe('BudgetCodeParser', () => {
     expect(rows[1].amount).toBe(-500.75);
   });
 
+  test.each(['Rent', '[x] | Rent', 'Rent |  | in May'])(
+    'should read "%s |" with no amount as a row with amount 0',
+    (line) => {
+      const { rows, notes } = new BudgetCodeParser(`Home:\n\t${line} |`).parse();
+
+      expect([...rows.values()][0]).toMatchObject([{ name: 'Rent', amount: 0 }]);
+      expect(notes.size).toBe(0);
+    }
+  );
+
   test('should ignore empty lines', () => {
     const code = 'Category 1:\n\tItem 1 | 100\n\n\nCategory 2:\n\n\tItem 2 | 200\n';
     const parser = new BudgetCodeParser(code);

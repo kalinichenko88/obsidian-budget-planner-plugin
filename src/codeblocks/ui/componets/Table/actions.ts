@@ -134,10 +134,7 @@ export function createStoreActions(
           // The lines below the deleted row stay in the note, below the line above it.
           const notes = newNotes.get(rowId);
           if (index !== -1 && notes) {
-            const [[firstId, firstName]] = state.categories;
-            const hasCategoryLine = categoryId !== firstId || firstName !== NO_CATEGORY_NAME;
-            const aboveId =
-              categoryRows[index - 1]?.id ?? (hasCategoryLine ? categoryId : BLOCK_TOP_ID);
+            const aboveId = categoryRows[index - 1]?.id ?? categoryId;
             newNotes.set(aboveId, [...(newNotes.get(aboveId) ?? []), ...notes]);
             newNotes.delete(rowId);
           }
@@ -216,9 +213,19 @@ export function createStoreActions(
       store.update((state) => {
         const newCategories = new Map(state.categories);
         const newRows = new Map(state.rows);
+        const newNotes = new Map(state.notes);
         newCategories.delete(categoryId);
         newRows.delete(categoryId);
-        return { ...state, categories: newCategories, rows: newRows };
+
+        // The no-category group can have no line of its own in the note: then
+        // the lines below it are the top of the block, not a part of the group.
+        const notes = newNotes.get(categoryId);
+        if (notes && state.categories.get(categoryId) === NO_CATEGORY_NAME) {
+          newNotes.set(BLOCK_TOP_ID, [...(newNotes.get(BLOCK_TOP_ID) ?? []), ...notes]);
+          newNotes.delete(categoryId);
+        }
+
+        return { categories: newCategories, rows: newRows, notes: newNotes };
       });
 
       onTableChange();
