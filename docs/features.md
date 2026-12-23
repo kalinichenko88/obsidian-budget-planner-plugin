@@ -10,6 +10,7 @@
 - Right-click a row to add a row or a category, or to delete the row. Right-click a category to add a category, or to delete the category and all its rows.
 - On each change, the plugin writes the block again with aligned columns.
 - The plugin settings hold the template of a new block.
+- The plugin shows its text in the language of the app: English, Russian, Ukrainian or Spanish. Any other language, and Obsidian before 1.8.7, gets English. The names of a new row and a new category, and the default template, follow the language too. A block that is already in a note keeps its text. The amounts always use the `1,234.5` format.
 
 ## Block syntax
 

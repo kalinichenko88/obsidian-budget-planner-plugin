@@ -21,7 +21,7 @@ A change whose added or removed text holds no code fence marker only maps the po
 
 ### `src/main.ts`, `src/Plugin.ts`
 
-The entry of the plugin. `BudgetPlannerPlugin` in `Plugin.ts` loads the settings, then registers `tableExtension`, the commands and the settings tab. It is the only file that knows all three modules.
+The entry of the plugin. `BudgetPlannerPlugin` in `Plugin.ts` sets the language of the text, loads the settings, then registers `tableExtension`, the commands and the settings tab. It is the only file that knows all the modules.
 
 ### `src/codeblocks/`
 
@@ -59,11 +59,15 @@ The syntax of a block is in [features.md](features.md). `generateId` makes the i
 
 ### `src/settings/`
 
-One setting: `defaultBudgetBlock`, the text of a new block. `SettingTab` shows it.
+One setting: `defaultBudgetBlock`, the text of a new block. Its default is the default block in the language of the app. `SettingTab` shows it.
 
 ### `src/commands/`
 
 One command, `Insert budget block`. It puts a block with the text from the settings in place of the selection, or at the cursor.
+
+### `src/i18n/`
+
+The text of the plugin in English, Russian, Ukrainian and Spanish. `en.ts` holds every string and gives the keys. `ru.ts`, `uk.ts` and `es.ts` can lack a key. `t(key)` gives the string in the language that `setLanguage` set. It gives English when the language has no dictionary, or when the dictionary lacks the key. `Plugin.onload` calls `setLanguage` with `getLanguage()` before it loads the settings.
 
 ### `tests/`, `scripts/`
 
@@ -71,11 +75,12 @@ One command, `Insert budget block`. It puts a block with the text from the setti
 
 ## Modules
 
-The plugin has three modules, by area: `codeblocks` (the table), `settings` and `commands`. Each one is a folder in `src/`.
+The plugin has three modules, by area: `codeblocks` (the table), `settings` and `commands`. A fourth module, `i18n`, holds the text that the three show. Each one is a folder in `src/`.
 
 - The public API of a module is its `index.ts`.
 - `Plugin.ts` connects the modules. `settings` and `commands` get the plugin object as an argument, and import its class only as a type.
-- `codeblocks` imports none of them. It gets nothing from the settings.
+- `codeblocks` imports none of them but `i18n`. It gets nothing from the settings.
+- `i18n` imports no module and no package (I-13).
 
 ## Layers
 
@@ -85,7 +90,7 @@ The plugin has three modules, by area: `codeblocks` (the table), `settings` and 
 - **Logic:** `createStoreActions` in `actions.ts`.
 - **Data:** `TableStore` (categories and rows), `TableStateStore` (selected row, editing flag), `formatBudget`, the note.
 
-In `codeblocks`, the imports go one way. The editor layer imports the UI and the data layer. The UI imports the models and `generateId`. The data layer imports only its helpers and the models.
+In `codeblocks`, the imports go one way. The editor layer imports the UI and the data layer. The UI imports the models, `generateId` and `i18n`. The data layer imports only its helpers and the models.
 
 A component reads a store directly. It changes a store only through an action. `Footer` and `CategoryFooter` calculate the totals themselves, from the store.
 
@@ -113,9 +118,11 @@ A component reads a store directly. It changes a store only through an action. `
 - **I-8.** `codeblocks` does not import `settings`, `commands`, `Plugin` or `main`.
   Check: grep `from '(@/|(\.\./)+)(Plugin|main|settings|commands)['/]` in `src/codeblocks/`.
 - **I-9.** A file in `src/` imports a different module only through the `index.ts` of that module.
-  Check: grep `from '[^']*(settings|commands|codeblocks)/[^']` in `src/`.
+  Check: grep `from '[^']*(settings|commands|codeblocks|i18n)/[^']` in `src/`.
 - **I-10.** Each amount that the table shows goes through `moneyFormatter`. Only the edit field of an amount shows the raw number.
   Check: grep `Intl\.NumberFormat|toLocaleString|toFixed` in `src/` except `src/codeblocks/ui/helpers/moneyFormatter.ts`.
+- **I-13.** `src/i18n/` imports no package and no other module. Thus each file that calls `t()` still keeps I-6 and I-7, and `t()` runs in a plain Node test.
+  Check: grep `from '(@|\.\./|obsidian|svelte)` in `src/i18n/`.
 
 ## Limits of decomposition
 
@@ -129,10 +136,13 @@ The numbers come from the sizes of the project in December 2026: 47 of the 53 co
 ## Cross-cutting concerns
 
 - **No lost edit.** CodeMirror can destroy a `TableWidget` during an edit, as when the user opens a different note. Each action that changes the data marks the widget as dirty before it changes the store. `destroy()` writes a dirty table to the note before it unmounts the component. When a write fails, the widget stays dirty.
-- **Old versions of Obsidian.** The `minAppVersion` is 1.3.5. Each use of a newer API has a fallback. `SettingTab` has `getSettingDefinitions()` for Obsidian 1.13 and later, and `display()` for the older versions. A comment that the Markdown renderer cannot render shows as plain text.
+- **Old versions of Obsidian.** The `minAppVersion` is 1.3.5. Each use of a newer API has a fallback. `SettingTab` has `getSettingDefinitions()` for Obsidian 1.13 and later, and `display()` for the older versions. A comment that the Markdown renderer cannot render shows as plain text. `getLanguage()` is new in 1.8.7: an older app shows the text in English.
+- **The text.** Each string that the user sees, and each name that the plugin writes into the note, goes through `t()` of `i18n`. Call `t()` when the code runs, not when its module loads: `onload` sets the language after the modules load, so a string that a module computes at load stays English. In the note, the language changes only the text of a new block, a new row and a new category. An existing block keeps its text. The amounts keep the `en-US` format (I-10).
 - **Styles.** Each component holds its own styles, with the CSS variables of Obsidian. The build puts the styles into `main.js`. The plugin has no `styles.css`.
 - **Dependencies at run time.** `nanoid`, `sortablejs` and the Svelte runtime are in the bundle. `obsidian` and the CodeMirror packages are not: Obsidian gives its own copies.
 
 ## Decisions
 
-There is no ADR yet. An ADR goes into `docs/adr/`.
+An ADR goes into `docs/adr/`.
+
+- [0001 Translation of the plugin's text](adr/0001-plugin-text-translation.md)

@@ -1,6 +1,8 @@
 <script lang="ts">
   import { getContext } from 'svelte';
 
+  import { t } from '@/i18n';
+
   import type { CategoryId, TableStore } from '../../../../models';
   import { moneyFormatter } from '../../../helpers/moneyFormatter';
   import { STORE_CONTEXT_KEY } from '../constants';
@@ -31,10 +33,10 @@
 
   <td class="cell">
     <div class="wrapper">
-      <span class="label">COUNT:</span>
+      <span class="label">{t('count')}</span>
       <div>{rowsCount}</div>
       {#if isUncheckedShown}
-        <span class="label">UNCHECKED:</span>
+        <span class="label">{t('unchecked')}</span>
         <div>{uncheckedRowsCount}</div>
       {/if}
     </div>
@@ -42,10 +44,10 @@
 
   <td class="cell">
     <div class="wrapper">
-      <span class="label">SUM:</span>
+      <span class="label">{t('sum')}</span>
       <div>{moneyFormatter.format(rowsSum)}</div>
       {#if isUncheckedSumShown}
-        <span class="label">UNCHECKED:</span>
+        <span class="label">{t('unchecked')}</span>
         <div>{moneyFormatter.format(uncheckedRowsSum)}</div>
       {/if}
     </div>

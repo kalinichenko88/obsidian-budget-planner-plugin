@@ -1,9 +1,7 @@
 import { type App, PluginSettingTab, Setting, type SettingDefinitionItem } from 'obsidian';
 
+import { t } from '@/i18n';
 import type BudgetPlannerPlugin from '@/Plugin';
-
-const NAME = 'Default value for budget block';
-const PLACEHOLDER = 'Category:\n\t[ ] | item | 0 | comment';
 
 export class SettingTab extends PluginSettingTab {
   plugin: BudgetPlannerPlugin;
@@ -16,11 +14,11 @@ export class SettingTab extends PluginSettingTab {
   public getSettingDefinitions(): SettingDefinitionItem[] {
     return [
       {
-        name: NAME,
+        name: t('settingDefaultBlockName'),
         control: {
           type: 'textarea',
           key: 'defaultBudgetBlock',
-          placeholder: PLACEHOLDER,
+          placeholder: t('settingDefaultBlockPlaceholder'),
         },
       },
     ];
@@ -32,9 +30,9 @@ export class SettingTab extends PluginSettingTab {
 
     containerEl.empty();
 
-    new Setting(containerEl).setName(NAME).addTextArea((text) =>
+    new Setting(containerEl).setName(t('settingDefaultBlockName')).addTextArea((text) =>
       text
-        .setPlaceholder(PLACEHOLDER)
+        .setPlaceholder(t('settingDefaultBlockPlaceholder'))
         .setValue(this.plugin.settings.defaultBudgetBlock)
         .onChange(async (value) => {
           this.plugin.settings.defaultBudgetBlock = value;

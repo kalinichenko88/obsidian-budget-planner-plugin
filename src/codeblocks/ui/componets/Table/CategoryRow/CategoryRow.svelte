@@ -2,6 +2,8 @@
   import { Menu } from 'obsidian';
   import { getContext } from 'svelte';
 
+  import { t } from '@/i18n';
+
   import type { CategoryId } from '../../../../models';
   import type { StoreActions } from '../actions';
   import { STORE_ACTIONS_CONTEXT_KEY } from '../constants';
@@ -26,14 +28,14 @@
     new Menu()
       .addItem((item) => {
         item
-          .setTitle('New category')
+          .setTitle(t('newCategory'))
           .setIcon('table-rows-split')
           .onClick(() => newCategory());
       })
       .addSeparator()
       .addItem((item) => {
         item
-          .setTitle('Delete category and all rows')
+          .setTitle(t('deleteCategory'))
           .setIcon('list-x')
           .setDisabled(!isDeletingEnabled)
           .onClick(() => deleteCategory(categoryId));

@@ -1,5 +1,7 @@
 import { get } from 'svelte/store';
 
+import { t } from '@/i18n';
+
 import type { CategoryId, RowId, TableRow, TableStateStore, TableStore } from '../../../models';
 import { generateId } from '../../../helpers/generateId';
 import { SortColumn, SortOrder } from './models';
@@ -167,13 +169,13 @@ export function createStoreActions(
         const newRow: TableRow = {
           id: newRowId,
           checked: false,
-          name: 'New Row',
+          name: t('newRowName'),
           amount: 0,
           comment: '',
         };
         const newCategories = new Map(state.categories);
         const newRows = new Map(state.rows);
-        newCategories.set(newCategory, `New Category ${newCategories.size + 1}`);
+        newCategories.set(newCategory, `${t('newCategoryName')} ${newCategories.size + 1}`);
         newRows.set(newCategory, [newRow]);
         return { categories: newCategories, rows: newRows };
       });

@@ -1,4 +1,4 @@
 export type { Settings } from './models/Settings';
 
-export { DEFAULT_SETTINGS } from './constants';
+export { getDefaultSettings } from './defaultSettings';
 export { SettingTab } from './SettingTab';
