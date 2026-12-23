@@ -24,33 +24,28 @@
   const isUncheckedSumShown = $derived(uncheckedRowsSum > 0 && uncheckedRowsSum !== rowsSum);
 </script>
 
+{#snippet pair(label: 'count' | 'sum' | 'unchecked', value: string | number)}
+  <div class="pair">
+    <span class="label">{t(label)}</span>
+    <span>{value}</span>
+  </div>
+{/snippet}
+
 <tfoot>
   <tr class="summary">
     <th colspan="3">
       <div class="wrapper">
-        <div class="pair">
-          <span class="label">{t('count')}</span>
-          <span>{rowsCount}</span>
-        </div>
+        {@render pair('count', rowsCount)}
         {#if isUncheckedShown}
-          <div class="pair">
-            <span class="label">{t('unchecked')}</span>
-            <span>{uncheckedRowsCount}</span>
-          </div>
+          {@render pair('unchecked', uncheckedRowsCount)}
         {/if}
       </div>
     </th>
     <th>
       <div class="wrapper">
-        <div class="pair">
-          <span class="label">{t('sum')}</span>
-          <span>{moneyFormatter.format(rowsSum)}</span>
-        </div>
+        {@render pair('sum', moneyFormatter.format(rowsSum))}
         {#if isUncheckedSumShown}
-          <div class="pair">
-            <span class="label">{t('unchecked')}</span>
-            <span>{moneyFormatter.format(uncheckedRowsSum)}</span>
-          </div>
+          {@render pair('unchecked', moneyFormatter.format(uncheckedRowsSum))}
         {/if}
       </div>
     </th>
