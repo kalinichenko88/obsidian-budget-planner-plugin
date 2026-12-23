@@ -68,7 +68,7 @@ export class BudgetCodeParser {
     const whole = number.slice(0, decimalAt).replaceAll(/[.,]/g, '');
     const amount = Number(`${whole}.${number.slice(decimalAt + 1)}`);
     // A hyphen between two letters is part of a word, as in `Wi-Fi 30`.
-    const isNegative = /(?<![\p{L}\p{M}])[-−]|[-−](?!\p{L})/u.test(text.slice(0, start));
+    const isNegative = /−|(?<![\p{L}\p{M}])-|-(?!\p{L})/u.test(text.slice(0, start));
 
     if (!Number.isFinite(amount)) {
       return 0;
