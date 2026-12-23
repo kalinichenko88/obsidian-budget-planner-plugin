@@ -34,7 +34,14 @@ const sleep = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 
 // to a vault of the user. Without it (`inVault` false), the CLI takes the vault active last.
 const cli = (args, inVault = true) => {
   // The client ignores SIGTERM: a call that hangs, as in a native drag, needs SIGKILL.
-  const options = { cwd: '/', encoding: 'utf8', timeout: 20_000, killSignal: 'SIGKILL' };
+  // `stdio` keeps the CLI's stderr out of the terminal: the error below carries it.
+  const options = {
+    cwd: '/',
+    encoding: 'utf8',
+    timeout: 20_000,
+    killSignal: 'SIGKILL',
+    stdio: 'pipe',
+  };
   const vault = inVault ? [`vault=${basename(VAULT)}`] : [];
   let out;
   try {
@@ -46,11 +53,13 @@ const cli = (args, inVault = true) => {
         { cause: error }
       );
     }
+    // The CLI writes some failures to stderr, as "The CLI is unable to find Obsidian".
+    if (error.stderr?.trim()) {
+      throw new Error(`obsidian ${args[0]}: ${error.stderr.trim()}`, { cause: error });
+    }
     throw error;
   }
-  if (
-    /^(Error|The CLI is unable|Vault not found|Command line interface is not enabled)/.test(out)
-  ) {
+  if (/^(Error|Vault not found|Command line interface is not enabled)/.test(out)) {
     throw new Error(`obsidian ${args[0]}: ${out}`);
   }
   return out;
@@ -175,7 +184,7 @@ const assertInField = () => {
   }
 };
 
-// `Enter`, `Escape`, `ArrowDown`, a letter, `Mod+a`, `Mod+Shift+z`. Mod is Cmd: the skill runs on
+// `Enter`, `Escape`, `ArrowDown`, a lowercase letter, `Mod+a`, `Mod+Shift+z`. Mod is Cmd: the skill runs on
 // macOS. A letter with no modifier is text, so it goes to a table field only, as `type` does.
 const key = (combo) => {
   const parts = combo.split('+');
@@ -229,6 +238,7 @@ const waitFor = (check, what, ms = 20_000) => {
   for (const end = Date.now() + ms; Date.now() < end; sleep(500)) {
     try {
       if (check()) return;
+      last = undefined;
     } catch (error) {
       // The window loads or reloads: ask again.
       last = error;

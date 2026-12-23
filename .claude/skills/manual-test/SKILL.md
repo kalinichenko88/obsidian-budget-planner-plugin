@@ -34,8 +34,9 @@ the same trusted events as from a person. **The note on disk is the result.** Ea
   the user not to type in Obsidian during the run. One run at a time on a Mac: two runs share the
   keyboard focus, and the `open` or `shot` of one run takes the focus from a cell of the other.
 
-The vaults of the user stay as they are. Each call to the test vault names it with `vault=`, and
-each eval that reads or changes the page first checks that it runs there. Only `open` and `close`
+The vaults of the user stay as they are. Each call to the test vault names it with `vault=`. The `eval`
+command and the other commands of `drive.js` that read or change the page also check first that
+they run there. Only `open` and `close`
 make calls with no `vault=`, through the vault window that had focus last: `version` and
 `vaults verbose` only read, and `vault-open` and `vault-remove` name the test vault. `type`,
 `paste`, a letter with no modifier and `key Mod+a` go only to the text field of a table cell: with
@@ -55,7 +56,7 @@ and the text replace the whole note.
 | `drag <selector> <n> <selector> <m>` | Drags match `n` onto match `m`.                                                                                                                                                                                                                                   |
 | `type <text> [ms]`                   | Types key by key. With `ms`, it waits that long after each key.                                                                                                                                                                                                   |
 | `paste <text>`                       | Puts the whole text in with one input event: the fastest typing.                                                                                                                                                                                                  |
-| `key <key>`                          | `Enter`, `Escape`, `ArrowDown`, a letter, or a letter with `Mod+` or `Mod+Shift+`: `Mod+a`, `Mod+z`, `Mod+Shift+z`.                                                                                                                                               |
+| `key <key>`                          | `Enter`, `Escape`, `ArrowDown`, a lowercase letter, or a lowercase letter with `Mod+` or `Mod+Shift+`: `Mod+a`, `Mod+z`, `Mod+Shift+z`.                                                                                                                           |
 | `mark`                               | Keeps each note as it is now.                                                                                                                                                                                                                                     |
 | `diff [note]`                        | Waits until Obsidian saved the open note, then shows what changed in each note (or one) since the last `mark`. Before the first `mark`, since the fixture. No output: nothing changed.                                                                            |
 | `eval <expression>`                  | Runs JavaScript in the test vault window and prints the result.                                                                                                                                                                                                   |
