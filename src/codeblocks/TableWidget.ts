@@ -35,15 +35,15 @@ export class TableWidget extends WidgetType {
     super();
   }
 
-  eq(other: TableWidget): boolean {
-    return this.src === other.src;
-  }
+  // No eq(): compare() then matches only this instance, so CodeMirror never
+  // gives the DOM of one widget, with its mounted table, to another widget.
 
   private createTableStore(): [TableStore, TableStateStore] {
-    const tableStore = writable<TableStoreValues>({
-      rows: this.rows,
-      categories: this.categories,
-    });
+    // A second mount keeps the values of the first, which can hold a change
+    // that a failed write left out of the note.
+    const tableStore = writable<TableStoreValues>(
+      this.tableStore ? get(this.tableStore) : { rows: this.rows, categories: this.categories }
+    );
     const tableStateStore = writable<TableStateValues>({
       selectedRowId: null,
       isEditing: false,
@@ -66,8 +66,7 @@ export class TableWidget extends WidgetType {
     }
 
     // Connected DOM: range containment via posAtDOM. Replace decorations don't
-    // overlap, so identity check isn't needed — buildDeco may reuse a stale
-    // widget instance after deleting one of several identical blocks.
+    // overlap, so no identity check is needed.
     if (this.container?.isConnected) {
       try {
         const domPos = view.posAtDOM(this.container);
@@ -124,6 +123,12 @@ export class TableWidget extends WidgetType {
   }
 
   toDOM(view: EditorView): HTMLElement {
+    // CodeMirror can draw this widget again before it destroys the old DOM.
+    if (this.component) {
+      void unmount(this.component);
+      this.component = null;
+    }
+
     const container = createDiv();
     this.container = container;
     this.view = view;
@@ -192,7 +197,12 @@ export class TableWidget extends WidgetType {
     }
   }
 
-  destroy(): void {
+  destroy(dom: HTMLElement): void {
+    // The DOM of an earlier mount: toDOM() already unmounted it.
+    if (dom !== this.container) {
+      return;
+    }
+
     // Flush BEFORE unmount so the Svelte store still holds the latest values.
     // dispatchChanges swallows format/dispatch failures during teardown.
     if (this.dirty && this.tableStore && this.view) {

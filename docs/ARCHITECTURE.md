@@ -37,7 +37,7 @@ All the code of the table. It has three parts.
 A widget must stay the same object while its block is in the note. The callbacks of a mounted table point to their widget. The widget finds its block by the position of its DOM. When the DOM is not in the document, as when the user opens a different note, the widget finds the block by its own instance in the decoration set. Two rules keep the instance:
 
 - For a write of the table, and for a change that touches no block and no line with a code fence marker, `tableExtension` only maps the positions of the decorations. A change inside a block or at its edge builds them again, so the table shows an edit from outside it.
-- When `tableExtension` builds the decorations again, it gives each block an old widget that holds the same text. First each block takes the old widget that starts where the block starts now. Then each block that is left takes the first old widget that is left. So no new widget takes over the DOM of an old one. `eq()` compares `src`, the block text of the widget, and the widget updates `src` on each write.
+- When `tableExtension` builds the decorations again, it keeps the old widget of a block when the old widget starts where the block starts now and holds the same text. The widget updates `src`, its block text, on each write. `TableWidget` has no `eq()`, so CodeMirror never gives the DOM of one widget to another. CodeMirror can draw a widget again before it destroys the old DOM: `toDOM()` unmounts the earlier table first, and `destroy()` acts only on the current DOM.
 
 **The data layer** changes the block text into data and back.
 
