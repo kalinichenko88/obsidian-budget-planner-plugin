@@ -18,8 +18,8 @@ const tableField = StateField.define<DecorationSet>({
       return old.map(tr.changes);
     }
 
-    // External change that doesn't touch block fences — positions shift only
-    if (!changesAffectBlockStructure(tr)) {
+    // External change outside every block that doesn't touch block fences — positions shift only
+    if (!changesAffectBlockStructure(tr) && !changesTouchDecorations(old, tr.changes)) {
       return old.map(tr.changes);
     }
 
@@ -27,6 +27,19 @@ const tableField = StateField.define<DecorationSet>({
   },
   provide: (f) => EditorView.decorations.from(f),
 });
+
+function changesTouchDecorations(set: DecorationSet, changes: ChangeDesc): boolean {
+  let touches = false;
+  changes.iterChangedRanges((fromA, toA) => {
+    set.between(fromA, toA, () => {
+      touches = true;
+
+      return false;
+    });
+  });
+
+  return touches;
+}
 
 function buildDeco(
   state: EditorState,
@@ -36,15 +49,14 @@ function buildDeco(
   const builder = new RangeSetBuilder<Decoration>();
   const docText = state.doc.toString();
 
-  // Surviving widgets keyed by their post-change start. Ranges that collapsed
-  // to a point are skipped — a surviving identical block must not reuse a
-  // deleted widget's instance.
+  // Old widgets keyed by their post-change start. A deleted block maps to a
+  // point that comes before the block now starting there, so that block wins.
   const oldByFrom = new Map<number, TableWidget>();
   if (oldSet && changes) {
     const iter = oldSet.map(changes).iter();
     while (iter.value) {
       const w = (iter.value.spec as { widget?: unknown }).widget;
-      if (w instanceof TableWidget && iter.to > iter.from) {
+      if (w instanceof TableWidget) {
         oldByFrom.set(iter.from, w);
       }
       iter.next();

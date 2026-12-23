@@ -15,7 +15,7 @@ The table and the note stay in sync in three steps:
 2. **Change.** A component calls an action. The action updates a store.
 3. **Write.** In the same call, the action calls `onTableChange`. `TableWidget` formats the store with `formatBudget` and replaces the whole block in the note with one CodeMirror transaction.
 
-A change whose added or removed text holds no code fence marker only maps the positions of the decorations. Any other change makes `tableExtension` build the decorations again, and parse each block again.
+A change outside every block whose added or removed text holds no code fence marker only maps the positions of the decorations. Any other change makes `tableExtension` build the decorations again, and parse each block again.
 
 ## Codemap
 
@@ -36,8 +36,8 @@ All the code of the table. It has three parts.
 
 A widget must stay the same object while its block is in the note. The callbacks of a mounted table point to their widget. The widget finds its block by the position of its DOM. When the DOM is not in the document, as when the user opens a different note, the widget finds the block by its own instance in the decoration set. Two rules keep the instance:
 
-- For a transaction that a widget dispatched, and for a change with no code fence marker, `tableExtension` only maps the positions of the decorations.
-- When `tableExtension` builds the decorations again, it keeps the old widget of a block when the old range survives the change, starts where the block starts now, and holds the same text. `eq()` compares `src`, the block text of the widget, and the widget updates `src` on each write.
+- For a transaction that a widget dispatched, and for a change outside every block with no code fence marker, `tableExtension` only maps the positions of the decorations. A change inside a block builds them again, so the table shows an edit from outside it.
+- When `tableExtension` builds the decorations again, it keeps the old widget of a block when the old widget starts where the block starts now and holds the same text. `eq()` compares `src`, the block text of the widget, and the widget updates `src` on each write.
 
 **The data layer** changes the block text into data and back.
 

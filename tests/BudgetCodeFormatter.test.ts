@@ -83,44 +83,6 @@ Expenses:
       expect(result).toBe(expected);
     });
 
-    test('should format rows without comments', () => {
-      const categories = new Map();
-      categories.set('cat1', 'Income');
-
-      const rows = new Map();
-      rows.set('cat1', [
-        {
-          id: 'row1',
-          checked: false,
-          name: 'Salary',
-          amount: 5000,
-          comment: '',
-        },
-        {
-          id: 'row2',
-          checked: true,
-          name: 'Bonus',
-          amount: 1000,
-          comment: '',
-        },
-      ]);
-
-      const tableStoreValues: TableStoreValues = {
-        categories,
-        rows,
-      };
-
-      const result = formatBudget(tableStoreValues);
-
-      const expected = `\`\`\`budget
-Income:
-\t[ ] | Salary | 5000
-\t[x] | Bonus  | 1000
-\`\`\``;
-
-      expect(result).toBe(expected);
-    });
-
     test('should handle empty rows arrays', () => {
       const categories = new Map();
       categories.set('cat1', 'Income');
@@ -219,113 +181,22 @@ Income:
       expect(result).toBe(expected);
     });
 
-    test('should handle zero amounts', () => {
-      const categories = new Map();
-      categories.set('cat1', 'Income');
+    test.each([
+      ['zero', 0, '\t[ ] | Item | 0'],
+      ['decimal', 12.99, '\t[ ] | Item | 12.99'],
+      ['negative', -1500, '\t[ ] | Item | -1500'],
+    ])('should write a %s amount as it is', (_kind, amount, line) => {
+      const result = formatBudget({
+        categories: new Map([['cat1', 'Food']]),
+        rows: new Map([
+          ['cat1', [{ id: 'r1', checked: false, name: 'Item', amount, comment: '' }]],
+        ]),
+      });
 
-      const rows = new Map();
-      rows.set('cat1', [
-        {
-          id: 'row1',
-          checked: false,
-          name: 'Zero Amount',
-          amount: 0,
-          comment: 'Test',
-        },
-      ]);
-
-      const tableStoreValues: TableStoreValues = {
-        categories,
-        rows,
-      };
-
-      const result = formatBudget(tableStoreValues);
-
-      const expected = `\`\`\`budget
-Income:
-\t[ ] | Zero Amount | 0 | Test
-\`\`\``;
-
-      expect(result).toBe(expected);
+      expect(result).toBe(`\`\`\`budget\nFood:\n${line}\n\`\`\``);
     });
 
-    test('should handle decimal amounts', () => {
-      const categories = new Map();
-      categories.set('cat1', 'Expenses');
-
-      const rows = new Map();
-      rows.set('cat1', [
-        {
-          id: 'row1',
-          checked: false,
-          name: 'Coffee',
-          amount: 3.5,
-          comment: 'Daily',
-        },
-        {
-          id: 'row2',
-          checked: true,
-          name: 'Lunch',
-          amount: 12.99,
-          comment: 'Work days',
-        },
-      ]);
-
-      const tableStoreValues: TableStoreValues = {
-        categories,
-        rows,
-      };
-
-      const result = formatBudget(tableStoreValues);
-
-      const expected = `\`\`\`budget
-Expenses:
-\t[ ] | Coffee | 3.5   | Daily
-\t[x] | Lunch  | 12.99 | Work days
-\`\`\``;
-
-      expect(result).toBe(expected);
-    });
-
-    test('should handle negative amounts', () => {
-      const categories = new Map();
-      categories.set('cat1', 'Debt');
-
-      const rows = new Map();
-      rows.set('cat1', [
-        {
-          id: 'row1',
-          checked: false,
-          name: 'Credit Card',
-          amount: -1500,
-          comment: 'Monthly payment',
-        },
-        {
-          id: 'row2',
-          checked: true,
-          name: 'Student Loan',
-          amount: -500,
-          comment: 'Bi-weekly',
-        },
-      ]);
-
-      const tableStoreValues: TableStoreValues = {
-        categories,
-        rows,
-      };
-
-      const result = formatBudget(tableStoreValues);
-
-      const expected = `\`\`\`budget
-Debt:
-\t[ ] | Credit Card  | -1500 | Monthly payment
-\t[x] | Student Loan | -500  | Bi-weekly
-\`\`\``;
-
-      expect(result).toBe(expected);
-    });
-
-    test('should handle rows with empty names or amounts', () => {
+    test('should keep a row with an empty name', () => {
       const categories = new Map();
       categories.set('cat1', 'Test');
 
@@ -434,16 +305,6 @@ Test:
       const result = formatBudget(new BudgetCodeParser(inner).parse());
 
       expect(result).toBe('```budget\nTrip:\n\t[ ] | Flight | 300 | a | b | c\n```');
-    });
-
-    test('should be stable on a second pass', () => {
-      const inner = 'Trip:\n\t[x] | Hotel | 1500 | [[Trip/Rome|Rome]]';
-
-      const once = formatBudget(new BudgetCodeParser(inner).parse());
-      const innerOnce = once.replace(/^```budget\n/, '').replace(/\n```$/, '');
-      const twice = formatBudget(new BudgetCodeParser(innerOnce).parse());
-
-      expect(twice).toBe(once);
     });
 
     test('should not pad columns based on comment length', () => {

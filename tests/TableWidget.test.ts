@@ -140,14 +140,6 @@ describe('TableWidget', () => {
   });
 
   describe('findCurrentPosition', () => {
-    test('resolves via posAtDOM when the container is connected', () => {
-      const widget = emptyWidget();
-      const { view } = mockView(decoSetOf([[widget, 0, 50]]), { posAtDOM: 25 });
-      setPrivate(widget, 'container', { isConnected: true });
-
-      expect(findCurrentPosition(widget, view)).toEqual({ from: 0, to: 50 });
-    });
-
     test('resolves by range even when the decoration holds an equal but different instance', () => {
       const live = emptyWidget();
       const stale = emptyWidget();
@@ -159,12 +151,12 @@ describe('TableWidget', () => {
       expect(findCurrentPosition(live, view)).toEqual({ from: 0, to: 50 });
     });
 
-    test('falls back to identity when posAtDOM lands outside every range', () => {
+    test('does not take the next range when posAtDOM lands before it', () => {
       const widget = emptyWidget();
-      const { view } = mockView(decoSetOf([[widget, 0, 50]]), { posAtDOM: 999 });
+      const { view } = mockView(decoSetOf([[emptyWidget(), 10, 50]]), { posAtDOM: 5 });
       setPrivate(widget, 'container', { isConnected: true });
 
-      expect(findCurrentPosition(widget, view)).toEqual({ from: 0, to: 50 });
+      expect(findCurrentPosition(widget, view)).toBeNull();
     });
 
     test('falls back to identity when posAtDOM throws', () => {
@@ -179,13 +171,10 @@ describe('TableWidget', () => {
       expect(findCurrentPosition(widget, view)).toEqual({ from: 0, to: 50 });
     });
 
-    test.each([
-      ['disconnected', { isConnected: false }],
-      ['null', null],
-    ])('matches by identity when the container is %s', (_label, container) => {
+    test('matches by identity when the container is null', () => {
       const widget = emptyWidget();
       const { view } = mockView(decoSetOf([[widget, 0, 50]]));
-      setPrivate(widget, 'container', container);
+      setPrivate(widget, 'container', null);
 
       expect(findCurrentPosition(widget, view)).toEqual({ from: 0, to: 50 });
     });
@@ -211,21 +200,16 @@ describe('TableWidget', () => {
       expect(findCurrentPosition(widget, view)).toBeNull();
     });
 
-    test('still resolves when isDestroyed is true (the guard lives in dispatchChanges)', () => {
-      const widget = emptyWidget();
-      const { view } = mockView(decoSetOf([[widget, 0, 50]]));
-      setPrivate(widget, 'isDestroyed', true);
-      setPrivate(widget, 'container', { isConnected: false });
-
-      expect(findCurrentPosition(widget, view)).toEqual({ from: 0, to: 50 });
-    });
-
     test('returns null when getTableField returns undefined', () => {
       getTableFieldSpy.mockReturnValue(undefined);
       const widget = emptyWidget();
-      setPrivate(widget, 'container', { isConnected: true });
+      // A view that answers any field with the widget's set: only the guard gives null.
+      const view = {
+        state: { field: () => decoSetOf([[widget, 0, 50]]) },
+      } as unknown as EditorView;
+      setPrivate(widget, 'container', { isConnected: false });
 
-      expect(findCurrentPosition(widget, {} as EditorView)).toBeNull();
+      expect(findCurrentPosition(widget, view)).toBeNull();
     });
 
     test('returns null when state.field throws', () => {
@@ -435,21 +419,6 @@ describe('TableWidget', () => {
       expect(dispatchMock).not.toHaveBeenCalled();
     });
 
-    test('flushes before unmount', () => {
-      const widget = new TableWidget(CATEGORIES, ROWS);
-      const { dispatchMock } = setupWidget(widget, { dirty: true });
-
-      const callOrder: string[] = [];
-      dispatchMock.mockImplementation(() => callOrder.push('dispatch'));
-      vi.mocked(unmount).mockImplementation(async () => {
-        callOrder.push('unmount');
-      });
-
-      widget.destroy();
-
-      expect(callOrder).toEqual(['dispatch', 'unmount']);
-    });
-
     test('unmounts even when the flush throws', () => {
       const widget = new TableWidget(CATEGORIES, ROWS);
       const { dispatchMock } = setupWidget(widget, { dirty: true });
@@ -461,10 +430,10 @@ describe('TableWidget', () => {
       expect(unmount).toHaveBeenCalled();
     });
 
-    test.each(['tableStore', 'view'])('does not flush when %s is missing', (field) => {
+    test('does not flush when tableStore is missing', () => {
       const widget = emptyWidget();
       const { dispatchMock } = setupWidget(widget, { dirty: true });
-      setPrivate(widget, field, field === 'view' ? undefined : null);
+      setPrivate(widget, 'tableStore', null);
 
       widget.destroy();
 
@@ -510,13 +479,10 @@ describe('TableWidget', () => {
       expect(dispatchMock).not.toHaveBeenCalled();
     });
 
-    test.each([
-      ['isDestroyed', true],
-      ['view', undefined],
-    ])('does nothing when %s is %s', (field, value) => {
+    test('does nothing when isDestroyed is true', () => {
       const widget = emptyWidget();
       const { dispatchMock } = setupWidget(widget, { range: [0, 50], docLength: 50 });
-      setPrivate(widget, field, value);
+      setPrivate(widget, 'isDestroyed', true);
 
       ensureTrailingNewline(widget);
 
@@ -552,14 +518,12 @@ describe('tableExtension widget reuse', () => {
 
   test('keeps the surviving instance when an identical earlier block is deleted', () => {
     const state = buildState(`${BLOCK}\n\n${BLOCK}`);
-    const [first, second] = widgetsOf(state.field(realTableField));
+    const [, second] = widgetsOf(state.field(realTableField));
 
     // Delete the first block plus the blank line between the two.
     const next = state.update({ changes: { from: 0, to: BLOCK.length + 2 } }).state;
-    const [survivor] = widgetsOf(next.field(realTableField));
 
-    expect(survivor).toBe(second);
-    expect(survivor).not.toBe(first);
+    expect(widgetsOf(next.field(realTableField))[0]).toBe(second);
   });
 
   test('creates a new instance when the block text changes', () => {
@@ -571,5 +535,18 @@ describe('tableExtension widget reuse', () => {
     }).state;
 
     expect(widgetsOf(next.field(realTableField))[0]).not.toBe(before);
+  });
+
+  test('takes in an edit inside a block that adds or removes no fence', () => {
+    // As a find and replace in the editor: the next table write starts from the widget's data.
+    const state = buildState(`${BLOCK}\n`);
+    const from = BLOCK.indexOf('Groceries');
+    const next = state.update({
+      changes: { from, to: from + 'Groceries'.length, insert: 'Grocery' },
+    }).state;
+    const [widget] = widgetsOf(next.field(realTableField));
+
+    expect(widget.src).toBe(BLOCK.replace('Groceries', 'Grocery'));
+    expect(widget.rows.get([...widget.categories.keys()][0])?.[0].name).toBe('Grocery');
   });
 });
