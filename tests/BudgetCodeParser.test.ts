@@ -246,7 +246,14 @@ describe('BudgetCodeParser', () => {
     ['4.99 365', 4.99],
     ['12,50 100', 12.5],
     ['500 until May 2026', 500],
-    ['TBD', 0],
+    ['500 2026', 500],
+    ['12,50, cash', 12.5],
+    ['500 e-transfer', 500],
+    ['$-500', -500],
+    ['...500', 500],
+    ['1\u2019234.50', 1234.5],
+    ['1234,567', 1234.567],
+    ['9'.repeat(400), 0],
   ])('should read the amount "%s" as %d', (amountText, amount) => {
     const { rows } = new BudgetCodeParser(`Home:\n\tRent | ${amountText}`).parse();
 
