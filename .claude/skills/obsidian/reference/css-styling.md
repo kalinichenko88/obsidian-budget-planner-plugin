@@ -33,8 +33,9 @@ element.setAttribute('style', 'margin: 10px;');
 // Add class in TypeScript
 element.addClass('my-custom-element');
 
-// Define styles in the component's <style> block using Obsidian CSS variables
-.my-custom-element {
+// Define styles in the component's <style> block using Obsidian CSS variables.
+// A class that code adds needs :global(): Svelte drops a selector that its markup does not use
+:global(.my-custom-element) {
   color: var(--text-error);
   font-size: var(--font-ui-small);
   margin: var(--size-4-2);
@@ -75,7 +76,7 @@ containerEl.createEl('style');
 // The build puts them into main.js, so nothing loads CSS by hand
 ```
 
-Rationale: Creating and attaching `<link>` or `<style>` elements is not allowed. This plugin has no `styles.css`: put styles in the `<style>` block of a Svelte component, and the build puts them into `main.js`.
+Rationale: Creating and attaching `<link>` or `<style>` elements is not allowed. This plugin has no `styles.css`: put styles in the `<style>` block of a Svelte component, and the build puts them into `main.js`. They apply only after the component mounts. UI that no Svelte component draws, as the settings tab, uses the classes and components of Obsidian: this plugin has no place for its styles.
 
 ---
 

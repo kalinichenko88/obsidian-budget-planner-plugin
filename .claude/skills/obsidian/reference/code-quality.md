@@ -468,7 +468,6 @@ my-plugin/
 │   ├── settings/
 │   ├── utils/
 │   └── main.ts
-├── styles.css
 ├── manifest.json
 └── README.md
 ```

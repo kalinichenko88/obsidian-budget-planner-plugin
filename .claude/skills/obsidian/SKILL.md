@@ -103,7 +103,7 @@ For comprehensive information on specific topics, see the reference files:
 
 - Repository structure
 - ObsidianReviewBot automated scan (CodeMirror type workarounds, `/skip` process)
-- Running the rules locally with `eslint-plugin-obsidianmd`
+- Why `npm run lint` does not check these rules
 - Submission process
 - Semantic versioning
 - Testing checklist
@@ -316,7 +316,7 @@ button.addEventListener('click', () => {
 
 ## Additional Resources
 
-- ESLint Plugin: `eslint-plugin-obsidianmd` (install for automatic checking)
+- ESLint Plugin: `eslint-plugin-obsidianmd` (not installed in this project)
 - Obsidian API Docs: https://docs.obsidian.md
 - Sample Plugin: https://github.com/obsidianmd/obsidian-sample-plugin
 - Community: Obsidian Discord, Forum
