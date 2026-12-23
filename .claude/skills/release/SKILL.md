@@ -17,8 +17,8 @@ description: >-
 
 Publishing is **tag-driven and runs in CI**: `.github/workflows/release.yml` fires
 on any `[0-9]*.[0-9]*.[0-9]*` tag push, re-runs the quality workflow, builds, and
-creates a GitHub Release with `main.js`, `manifest.json`, and a
-`budget-planner-<tag>.zip`.
+creates a GitHub Release with only `main.js` and `manifest.json` attached:
+Obsidian's reviewer flags any other asset as unsupported.
 
 Tags in this repo are **unprefixed** (`1.2.5`, not `v1.2.5`) — stay consistent
 with the existing history.

@@ -7,11 +7,11 @@ Guidelines for publishing your plugin to the Obsidian community plugin directory
 ```
 your-plugin/
 ├── manifest.json       # Required: Plugin metadata
-├── main.js            # Required: Compiled plugin code
-├── styles.css         # Optional: Plugin styles
 ├── LICENSE            # Required: License file
 └── README.md          # Recommended: Usage documentation
 ```
+
+The build writes `main.js` to `dist/`, which is not in the repository. The release attaches it.
 
 ---
 
@@ -134,9 +134,9 @@ function getField() {
 }
 ```
 
-### `eslint-plugin-obsidian` Local Testing
+### The Rules and `npm run lint`
 
-The official `eslint-plugin-obsidian` (npm: `eslint-plugin-obsidian`) requires **ESLint 8** and is incompatible with ESLint 9+/10+. If your project uses a newer ESLint version, you cannot run the bot's checks locally.
+The official plugin is `eslint-plugin-obsidianmd` (repository `obsidianmd/eslint-plugin`). It needs ESLint 9.19 or later. This project does not have it installed, so `npm run lint` does not check these rules: check the changed code against this skill. Add the plugin only when the task asks for it. On ESLint 10, npm warns about a peer dependency during the install. Do not install `eslint-plugin-obsidian`: it is a different plugin, for `react-obsidian`, and it needs ESLint 8.
 
 ---
 
@@ -145,7 +145,7 @@ The official `eslint-plugin-obsidian` (npm: `eslint-plugin-obsidian`) requires *
 ### 1. Create GitHub Release
 
 - Tag must match version in `manifest.json`
-- Include: `manifest.json`, `main.js`, `styles.css`
+- Attach only `manifest.json` and `main.js`: Obsidian's reviewer flags any other asset as unsupported, and this plugin has no `styles.css` (the build puts the styles into `main.js`)
 
 ### 2. Submit to community-plugins.json
 
@@ -187,7 +187,7 @@ Follow semantic versioning:
 - Test on mobile (if not desktop-only)
 - Test with keyboard navigation
 - Test in both light and dark themes
-- Verify all ESLint rules pass
+- Run `npm run lint`, and check the code against the rules of this skill, which the lint does not cover
 - Remove all sample/template code
 - Ensure manifest.json is valid
 - Include LICENSE file
