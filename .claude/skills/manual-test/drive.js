@@ -38,7 +38,7 @@ const cli = (args, inVault = true) => {
   const options = {
     cwd: '/',
     encoding: 'utf8',
-    timeout: 20_000,
+    timeout: 10_000,
     killSignal: 'SIGKILL',
     stdio: 'pipe',
   };
@@ -59,7 +59,7 @@ const cli = (args, inVault = true) => {
     }
     throw error;
   }
-  if (/^(Error|Vault not found|Command line interface is not enabled)/.test(out)) {
+  if (/^(Error:|Vault not found|Command line interface is not enabled)/.test(out)) {
     throw new Error(`obsidian ${args[0]}: ${out}`);
   }
   return out;
@@ -70,9 +70,9 @@ const evaluate = (expression) => {
   const guard = `if (app.vault.adapter.basePath !== ${JSON.stringify(VAULT)}) throw new Error('not the test vault: ' + app.vault.adapter.basePath);`;
   const out = cli(['eval', `code=(() => { ${guard} return (${expression}); })()`]);
   // The CLI puts the console lines of the eval before its result or its error.
-  const at = out.search(/^(=>|Error)/m);
+  const at = out.search(/^(=>|Error:)/m);
   const result = at < 0 ? out : out.slice(at);
-  if (result.startsWith('Error')) throw new Error(`obsidian eval: ${result}`);
+  if (result.startsWith('Error:')) throw new Error(`obsidian eval: ${result}`);
   return result.replace(/^=> ?/, '');
 };
 
@@ -339,7 +339,9 @@ const diff = (note) => {
         encoding: 'utf8',
       });
     } catch (error) {
-      process.stdout.write(error.stdout || `${name}: ${error.message}\n`);
+      // diff(1) exits 1 for a difference, 2 for a failure, as a missing note.
+      if (error.status !== 1) throw error;
+      process.stdout.write(error.stdout);
     }
   }
 };

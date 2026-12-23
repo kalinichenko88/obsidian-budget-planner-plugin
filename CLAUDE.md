@@ -38,7 +38,7 @@ Before a spec, a plan or the first edit of a new feature, read [`docs/ARCHITECTU
 
 ## Testing
 
-Tests live in `tests/` and co-located with source (`*.test.ts`). Uses Vitest in Node, with no DOM: no test mounts a Svelte component. The `manual-test` skill checks the components in Obsidian on macOS: run it after a change to them. Key test files:
+Tests live in `tests/` and co-located with source (`*.test.ts`). Uses Vitest in Node, with no DOM: no test mounts a Svelte component. The `manual-test` skill checks the table in Obsidian on macOS: run it after a change to `src/codeblocks/`. Key test files:
 
 - `tests/BudgetCodeParser.test.ts`
 - `tests/BudgetCodeFormatter.test.ts`

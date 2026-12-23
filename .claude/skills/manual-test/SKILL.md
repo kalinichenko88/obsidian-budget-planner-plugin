@@ -5,8 +5,8 @@ description: >-
   edit, a checkbox, a category rename, a context menu, drag and drop, the write of a table to its
   note, switching between notes. Use before a pull request that changes src/codeblocks/ or its
   Svelte components, and when the user asks to test the plugin by hand, to run it in Obsidian, or
-  for a manual test. No unit test mounts a component (Vitest has no DOM), so these paths have no
-  other check.
+  for a manual test. No unit test mounts a component (Vitest has no DOM): the unit tests check the
+  parser, the formatter and the writes of the widget, but no click or key in the table.
 ---
 
 # Manual test in Obsidian
@@ -18,7 +18,8 @@ the same trusted events as from a person. **The note on disk is the result.** Ea
 
 ## Before the run
 
-- macOS, and Obsidian 1.12 or later.
+- macOS, and Obsidian from an installer of 1.12.7 or later: the installer brings the `obsidian`
+  command.
 - `npm install` has run in this checkout: `open` builds the plugin.
 - In Obsidian: **Settings → General → Command line interface** is on, and its `obsidian` command
   is registered on PATH. When `open` says that the CLI does not answer, the first line of its
@@ -34,18 +35,19 @@ the same trusted events as from a person. **The note on disk is the result.** Ea
   the user not to type in Obsidian during the run. One run at a time on a Mac: two runs share the
   keyboard focus, and the `open` or `shot` of one run takes the focus from a cell of the other.
 
-The vaults of the user stay as they are. Each call to the test vault names it with `vault=`. The `eval`
-command and the other commands of `drive.js` that read or change the page also check first that
-they run there. Only `open` and `close`
-make calls with no `vault=`, through the vault window that had focus last: `version` and
-`vaults verbose` only read, and `vault-open` and `vault-remove` name the test vault. `type`,
-`paste`, a letter with no modifier and `key Mod+a` go only to the text field of a table cell: with
-the focus anywhere else they stop with an error that names the focused element. A click that missed its cell must not let `Mod+a`
-and the text replace the whole note.
+The notes of the user stay as they are. Each call to the test vault names it with `vault=`: with the
+test vault closed, the call fails with "Vault not found.". Only `open` and `close` make calls with
+no `vault=`, through the vault window that had focus last: `version` and `vaults verbose` only read,
+and `vault-open` and `vault-remove` name the test vault. `open` builds the plugin into `dist/`: a
+vault of the user that links `dist/`, as CONTRIBUTING sets up, gets that build too. `type`, `paste`,
+a letter with no modifier and `key Mod+a` go only to the text field of a table cell: with the focus
+anywhere else they stop with an error that names the focused element. A click that missed its cell
+must not let `Mod+a` and the text replace the whole note.
 
 ## Commands
 
-`D=.claude/skills/manual-test/drive.js`, then `node $D <command>`:
+Set `D=.claude/skills/manual-test/drive.js` in each shell call (a shell variable does not carry
+to the next call), then `node $D <command>`:
 
 | Command                              | What it does                                                                                                                                                                                                                                                      |
 | ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -65,7 +67,7 @@ and the text replace the whole note.
 | `cli <command> [key=value]`          | Any Obsidian CLI command in the test vault, as `cli command id=budget-planner:insert`.                                                                                                                                                                            |
 | `close`                              | Closes the test vault window and takes it off the vault list of Obsidian. It stops with an error when the window does not close, or when no other vault window is open.                                                                                           |
 
-Each Obsidian call stops after 20 seconds with an error.
+Each Obsidian call stops after 10 seconds with an error.
 
 ## Selectors
 
@@ -136,8 +138,8 @@ Then `node $D close`, and the report.
    `click 'tr.category .text' 0`, `key Enter`, `diff`. Expect: no change. Then `click '.cm-line' 0`, `key Mod+z`, `diff`. Expect: `Cheese`
    again, as before case 5. If the undo changes nothing, an Enter added an undo step.
 7. **Comment.** `click 'tr.row .markdown' 0`, `type '[[Plain|see]] **soon**'`, `key Enter`.
-   Expect: the comment at the end of the line. In the table: a link with the text "see" and bold
-   "soon".
+   Expect: the comment at the end of the line. `shot <path> 'tr.row .markdown' 0` shows a link with
+   the text "see" and bold "soon".
 8. **Pipe in a name.** `click 'td[title="Milk"] .text'`, `key Mod+a`, `type 'Milk|Oat'`,
    `key Enter`. Expect: `Milk\|Oat` in the note, and the amount of the row stays.
 
@@ -210,7 +212,7 @@ the last one, `diff`: the same output as before (an open writes nothing).
 
 1. Change the block text without the table:
    `eval "(() => { const ed = app.workspace.activeEditor.editor; const n = ed.getValue().split('\n').findIndex(l => l.includes('Train')); ed.setLine(n, ed.getLine(n).replace('120', '130')); })()"`.
-   Expect: the table shows `130` for Train, and the diff has `130`. Then
+   Expect: `shot <path> 'td[title="Train"]'` shows `130` for Train, and the diff has `130`. Then
    `click 'td[title="Train"] .text'`, `key Mod+a`, type `Rail`, `key Enter`. Expect: `Rail` with
    `130`.
 
