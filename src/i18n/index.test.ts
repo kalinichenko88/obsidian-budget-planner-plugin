@@ -11,14 +11,15 @@ afterEach(() => {
   setLanguage('en');
 });
 
+// First in the file: no test has set a language yet.
+test('t gives English before a language is set', () => {
+  expect(t('newRow')).toBe('New row');
+});
+
 test('t gives the string in the language of the app', () => {
   setLanguage('es');
 
   expect(t('newRow')).toBe('Nueva fila');
-});
-
-test('t gives English before a language is set', () => {
-  expect(t('newRow')).toBe('New row');
 });
 
 test('t gives English for a language with no dictionary', () => {
