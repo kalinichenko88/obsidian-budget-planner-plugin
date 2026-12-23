@@ -47,60 +47,83 @@ function buildDeco(
   changes?: ChangeDesc
 ): DecorationSet {
   const builder = new RangeSetBuilder<Decoration>();
-  const docText = state.doc.toString();
-
-  // Old widgets in document order, each with the post-change start of its
-  // block. Association 1 puts text inserted at a block's start before it.
-  const unused: Array<{ widget: TableWidget; from: number }> = [];
-  if (oldSet && changes) {
-    const iter = oldSet.iter();
-    while (iter.value) {
-      const w = (iter.value.spec as { widget?: unknown }).widget;
-      if (w instanceof TableWidget) {
-        unused.push({ widget: w, from: changes.mapPos(iter.from, 1) });
-      }
-      iter.next();
-    }
-  }
-
   const regex = new RegExp(BUDGET_BLOCK_REGEX.source, BUDGET_BLOCK_REGEX.flags);
-  let m: RegExpExecArray | null;
-  while ((m = regex.exec(docText)) !== null) {
-    const [full, inner] = m;
-    const from = m.index;
-    const to = from + full.length;
+  const blocks = [...state.doc.toString().matchAll(regex)];
+  const reused = oldSet && changes ? reuseWidgets(blocks, oldSet, changes) : [];
 
-    const parser = new BudgetCodeParser(inner);
-    const { categories, rows } = parser.parse();
-
-    // Reuse an old widget with the same text: callbacks captured in toDOM()
-    // find their widget by `spec.widget === this` in findCurrentPosition(),
-    // and a new widget equal to an old one would take over the old DOM. The
-    // one that starts here goes first: a deleted block maps to the start of
-    // the block after it and comes before it. A replace moves the start, so
-    // then the first unused one goes.
-    const same = unused.filter((o) => {
-      return o.widget.src === full;
-    });
-    const prior =
-      same.findLast((o) => {
-        return o.from === from;
-      }) ?? same[0];
-    if (prior) {
-      unused.splice(unused.indexOf(prior), 1);
-    }
-    const widget = prior?.widget ?? new TableWidget(categories, rows, full);
+  blocks.forEach((match, i) => {
+    const [full, inner] = match;
+    const { categories, rows } = new BudgetCodeParser(inner).parse();
 
     builder.add(
-      from,
-      to,
+      match.index,
+      match.index + full.length,
       Decoration.replace({
-        widget,
+        widget: reused[i] ?? new TableWidget(categories, rows, full),
         block: true,
       })
     );
-  }
+  });
+
   return builder.finish();
+}
+
+/**
+ * Gives each block an old widget with the same text, so that callbacks
+ * captured in toDOM() find their widget by `spec.widget === this` in
+ * findCurrentPosition(), and no new widget takes over the DOM of an old one.
+ */
+function reuseWidgets(
+  blocks: RegExpExecArray[],
+  oldSet: DecorationSet,
+  changes: ChangeDesc
+): Array<TableWidget | undefined> {
+  // Old widgets in document order, each with the post-change start of its
+  // block. Association 1 puts text inserted at a block's start before it.
+  const old: Array<{ widget: TableWidget; from: number }> = [];
+  const iter = oldSet.iter();
+  while (iter.value) {
+    const w = (iter.value.spec as { widget?: unknown }).widget;
+    if (w instanceof TableWidget) {
+      old.push({ widget: w, from: changes.mapPos(iter.from, 1) });
+    }
+    iter.next();
+  }
+
+  // First pass: the widget that starts where the block starts now. A deleted
+  // block maps to the start of the block after it and comes first, so the
+  // later one wins the key.
+  const byFrom = new Map(
+    old.map((o) => {
+      return [o.from, o.widget];
+    })
+  );
+  const used = new Set<TableWidget>();
+  const reused = blocks.map((match) => {
+    const widget = byFrom.get(match.index);
+    if (widget?.src !== match[0]) {
+      return undefined;
+    }
+    used.add(widget);
+
+    return widget;
+  });
+
+  // Second pass: a replace moves the start of a block, so a block left takes
+  // the first old widget left with the same text.
+  return reused.map((widget, i) => {
+    if (widget) {
+      return widget;
+    }
+    const left = old.find((o) => {
+      return !used.has(o.widget) && o.widget.src === blocks[i][0];
+    });
+    if (left) {
+      used.add(left.widget);
+    }
+
+    return left?.widget;
+  });
 }
 
 registerTableField(tableField);

@@ -566,9 +566,9 @@ describe('tableExtension widget reuse', () => {
       { from: 0, to: BLOCK.length + 1, insert: `${FRONT_MATTER}${BLOCK}\n` },
     ],
     [
-      'a paste of the same block from the line above',
+      'a paste of the same block over the end of the line above',
       `intro\n${BLOCK}\n`,
-      { from: 5, to: 6 + BLOCK.length, insert: BLOCK },
+      { from: 5, to: 6 + BLOCK.length, insert: `\n${BLOCK}` },
     ],
   ])('keeps the instance through %s', (_shape, doc, changes) => {
     const state = buildState(doc);
@@ -577,6 +577,17 @@ describe('tableExtension widget reuse', () => {
     const next = state.update({ changes }).state;
 
     expect(widgetsOf(next.field(realTableField))[0]).toBe(before);
+  });
+
+  test('keeps the instance at its block when a copy is pasted above it', () => {
+    const state = buildState(`${BLOCK}\n`);
+    const [before] = widgetsOf(state.field(realTableField));
+
+    const next = state.update({ changes: { from: 0, insert: `${BLOCK}\n\n` } }).state;
+    const [copy, original] = widgetsOf(next.field(realTableField));
+
+    expect(original).toBe(before);
+    expect(copy).not.toBe(before);
   });
 
   test('only maps the decorations for an edit outside every block', () => {
