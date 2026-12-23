@@ -122,7 +122,7 @@ A component reads a store directly. It changes a store only through an action. `
 - **I-10.** Each amount that the table shows goes through `moneyFormatter`. Only the edit field of an amount shows the raw number.
   Check: grep `Intl\.NumberFormat|toLocaleString|toFixed` in `src/` except `src/codeblocks/ui/helpers/moneyFormatter.ts`.
 - **I-13.** `src/i18n/` imports no package and no other module. Thus each file that calls `t()` still keeps I-6 and I-7, and `t()` runs in a plain Node test.
-  Check: grep `from '(@|\.\./|obsidian|svelte)` in `src/i18n/`.
+  Check: grep `from '([^.]|\.\./)` in `src/i18n/` except `src/i18n/index.test.ts`.
 
 ## Limits of decomposition
 
@@ -137,7 +137,7 @@ The numbers come from the sizes of the project in December 2026: 47 of the 53 co
 
 - **No lost edit.** CodeMirror can destroy a `TableWidget` during an edit, as when the user opens a different note. Each action that changes the data marks the widget as dirty before it changes the store. `destroy()` writes a dirty table to the note before it unmounts the component. When a write fails, the widget stays dirty.
 - **Old versions of Obsidian.** The `minAppVersion` is 1.3.5. Each use of a newer API has a fallback. `SettingTab` has `getSettingDefinitions()` for Obsidian 1.13 and later, and `display()` for the older versions. A comment that the Markdown renderer cannot render shows as plain text. `getLanguage()` is new in 1.8.7: an older app shows the text in English.
-- **The text.** Each string that the user sees, and each name that the plugin writes into the note, goes through `t()` of `i18n`. Call `t()` when the code runs, not when its module loads: `onload` sets the language after the modules load, so a string that a module computes at load stays English. In the note, the language changes only the text of a new block, a new row and a new category. An existing block keeps its text. The amounts keep the `en-US` format (I-10).
+- **The text.** Each string that the user sees, and each name that the plugin writes into the note, goes through `t()` of `i18n`. The one exception is `NO_CATEGORY_NAME`: the parser and the formatter compare a category name with it, so it does not change with the language. Call `t()` when the code runs, not when its module loads: `onload` sets the language after the modules load, so a string that a module computes at load stays English. In the note, the language changes only the text of a new block, a new row and a new category. An existing block keeps its text. The amounts keep the `en-US` format (I-10).
 - **Styles.** Each component holds its own styles, with the CSS variables of Obsidian. The build puts the styles into `main.js`. The plugin has no `styles.css`.
 - **Dependencies at run time.** `nanoid`, `sortablejs` and the Svelte runtime are in the bundle. `obsidian` and the CodeMirror packages are not: Obsidian gives its own copies.
 
