@@ -24,6 +24,7 @@ npm run format:check     # Prettier check only
 npm run typecheck        # Svelte + TypeScript type checking
 /release [X.Y.Z]         # Cut a release via the release skill; version derived from
                          # commits when omitted (see docs/release-process.md)
+/manual-test             # Click through the plugin in Obsidian with a test vault
 ```
 
 ## Architecture
@@ -37,7 +38,7 @@ Before a spec, a plan or the first edit of a new feature, read [`docs/ARCHITECTU
 
 ## Testing
 
-Tests live in `tests/` and co-located with source (`*.test.ts`). Uses Vitest + Testing Library Svelte. Key test files:
+Tests live in `tests/` and co-located with source (`*.test.ts`). Uses Vitest in Node, with no DOM: no test mounts a Svelte component. The `manual-test` skill checks the components in Obsidian: run it after a change to them. Key test files:
 
 - `tests/BudgetCodeParser.test.ts`
 - `tests/BudgetCodeFormatter.test.ts`
