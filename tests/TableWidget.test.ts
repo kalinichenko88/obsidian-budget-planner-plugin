@@ -405,7 +405,24 @@ describe('TableWidget', () => {
 
       widget.toDOM(view);
 
-      expect(unmount).toHaveBeenCalledWith(first);
+      expect(vi.mocked(unmount).mock.calls).toHaveLength(1);
+      expect(vi.mocked(unmount).mock.calls[0][0]).toBe(first);
+      expect(get(getPrivate(widget, 'tableStore') as TableStore).rows).toBe(pending);
+    });
+
+    test('toDOM() after destroy() keeps the store values', () => {
+      // CodeMirror drops a block outside the viewport and draws it again later.
+      const view = { state: buildInfoState(null) } as unknown as EditorView;
+      const widget = new TableWidget(CATEGORIES, ROWS);
+      widget.toDOM(view);
+      const pending = rowsWith('Pending', 1);
+      (getPrivate(widget, 'tableStore') as TableStore).update((state) => {
+        return { ...state, rows: pending };
+      });
+
+      destroy(widget);
+      widget.toDOM(view);
+
       expect(get(getPrivate(widget, 'tableStore') as TableStore).rows).toBe(pending);
     });
 
@@ -489,7 +506,6 @@ describe('TableWidget', () => {
       expect(getPrivate(widget, 'isDestroyed')).toBe(true);
       expect(getPrivate(widget, 'container')).toBeNull();
       expect(getPrivate(widget, 'view')).toBeUndefined();
-      expect(getPrivate(widget, 'tableStore')).toBeNull();
       expect(getPrivate(widget, 'component')).toBeNull();
     });
   });

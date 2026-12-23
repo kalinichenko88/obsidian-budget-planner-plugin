@@ -221,7 +221,7 @@ export class TableWidget extends WidgetType {
     this.isDestroyed = true;
     this.container = null;
     this.view = undefined;
-    this.tableStore = null;
+    // tableStore stays: a later toDOM() starts from its values.
   }
 
   ignoreEvent(): boolean {
