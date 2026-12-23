@@ -547,6 +547,6 @@ describe('tableExtension widget reuse', () => {
     const [widget] = widgetsOf(next.field(realTableField));
 
     expect(widget.src).toBe(BLOCK.replace('Groceries', 'Grocery'));
-    expect(widget.rows.get([...widget.categories.keys()][0])?.[0].name).toBe('Grocery');
+    expect([...widget.rows.values()][0][0].name).toBe('Grocery');
   });
 });
