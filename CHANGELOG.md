@@ -5,6 +5,24 @@ All notable changes to this project are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.4.0] - 2026-12-23
+
+### Added
+
+- The plugin now speaks English, Russian, Ukrainian and Spanish, following the language of the Obsidian app. New rows, categories and blocks get default names in that language. Before Obsidian 1.8.7 the text stays in English.
+
+### Fixed
+
+- Amounts with a decimal comma or thousands separators are now read correctly, and the hyphen of a word is no longer read as a minus sign.
+- Text in a `budget` block that the table cannot show is now kept when you edit the table. Text written in an amount stays in the note until you change that amount, and shows in a tooltip.
+- A table now updates when its block is edited outside the table, and appears as you type a new block.
+- Rows above the first category are no longer moved under a "no category" line, and dragging a category above an empty one no longer fails.
+- Footer sums stay inside the Amount column, and table borders are softer and follow your theme.
+
+### Under the hood
+
+- Rebuilt drag and drop, updated dependencies, and refreshed the tests and documentation.
+
 ## [1.3.0] - 2026-07-27
 
 ### Added
@@ -114,6 +132,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Upgraded core tooling (Vite 8, TypeScript 6, ESLint 10, Vitest 4) and refreshed dependencies, refactored internal state management and decoration updates, expanded test coverage, and rebuilt the release workflow around a `/release` Claude Code slash command with automated CHANGELOG extraction.
 
+[1.4.0]: https://github.com/kalinichenko88/obsidian-budget-planner-plugin/compare/1.3.0...1.4.0
 [1.3.0]: https://github.com/kalinichenko88/obsidian-budget-planner-plugin/compare/1.2.8...1.3.0
 [1.2.8]: https://github.com/kalinichenko88/obsidian-budget-planner-plugin/compare/1.2.7...1.2.8
 [1.2.7]: https://github.com/kalinichenko88/obsidian-budget-planner-plugin/compare/1.2.6...1.2.7
