@@ -120,6 +120,9 @@ describe('BudgetCodeParser', () => {
     // As the table writes a very large and a very small amount.
     ['1e+21', 1e21],
     ['1e-7', 1e-7],
+    ['1.2.3e+5', 1.2],
+    ['20e+5', 205],
+    ['1e+999', 0],
     ['the trip 2026]]', 2026],
   ])('should read "%s" as an amount and keep its text', (amountText, amount) => {
     const { rows, notes } = new BudgetCodeParser(`Home:\n\tRent | ${amountText} | note`).parse();

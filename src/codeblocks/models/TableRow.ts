@@ -5,7 +5,7 @@ export type TableRow = {
   checked: boolean;
   name: string;
   amount: number;
-  /** The amount as the note holds it, with a currency or words. */
+  /** The amount as the note holds it, with a currency or words. It goes when `amount` changes. */
   amountText?: string;
   comment: string;
 };

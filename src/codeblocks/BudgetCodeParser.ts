@@ -1,6 +1,5 @@
 import type { TableCategories, TableNotes, TableRows, CategoryId, TableRow } from './models';
 import { generateId } from './helpers/generateId';
-import { parseAmount } from './helpers/parseAmount';
 import { splitRowCells } from './helpers/splitRowCells';
 import { BLOCK_TOP_ID, NO_CATEGORY_ID, NO_CATEGORY_NAME } from './helpers/noCategory';
 
@@ -29,6 +28,14 @@ export class BudgetCodeParser {
 
   protected getCheckboxState(cell: string): boolean {
     return cell === '[x]' || cell === '[X]';
+  }
+
+  protected parseAmount(text: string): number {
+    // `toString()` gives this form for a very large or a very small number.
+    const isExponentForm = /^-?\d(\.\d+)?e[+-]\d+$/.test(text);
+    const amount = isExponentForm ? Number(text) : parseFloat(text.replaceAll(/[^\d.-]/g, ''));
+
+    return Number.isFinite(amount) ? amount : 0;
   }
 
   public parse(): ParseReturn {
@@ -61,7 +68,7 @@ export class BudgetCodeParser {
         id: generateId(),
         checked: this.getCheckboxState(cells.checkbox),
         name: cells.name,
-        amount: parseAmount(cells.amount),
+        amount: this.parseAmount(cells.amount),
         amountText: cells.amount,
         comment: cells.comment,
       };

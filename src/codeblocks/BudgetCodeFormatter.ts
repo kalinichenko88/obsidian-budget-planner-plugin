@@ -1,5 +1,4 @@
-import type { CategoryId, RowId, TableRow, TableStoreValues } from './models';
-import { parseAmount } from './helpers/parseAmount';
+import type { CategoryId, RowId, TableStoreValues } from './models';
 import { escapeCell, type RowCells } from './helpers/splitRowCells';
 import { BLOCK_TOP_ID, NO_CATEGORY_NAME } from './helpers/noCategory';
 
@@ -30,7 +29,7 @@ export function formatBudget(values: TableStoreValues): string {
         // Name is counted from the left, so a raw `|` in it would be read
         // back as a column break and swallow the amount.
         name: escapeCell(row.name || ''),
-        amount: formatAmount(row),
+        amount: row.amountText || row.amount?.toString() || '',
         comment: row.comment || '',
       };
 
@@ -57,13 +56,4 @@ export function formatBudget(values: TableStoreValues): string {
     .join('\n');
 
   return `\`\`\`budget\n${content}${content ? '\n' : ''}\`\`\``;
-}
-
-// The text of the note stays until the user gives the row a different amount.
-function formatAmount({ amount, amountText }: TableRow): string {
-  if (amountText && parseAmount(amountText) === amount) {
-    return amountText;
-  }
-
-  return amount?.toString() || '';
 }

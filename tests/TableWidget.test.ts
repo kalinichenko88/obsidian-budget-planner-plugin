@@ -1,4 +1,4 @@
-import { describe, test, expect, vi, beforeEach, afterEach } from 'vitest';
+import { describe, test, expect, vi, beforeEach, afterEach, onTestFinished } from 'vitest';
 import { EditorState, RangeSetBuilder, Transaction, type TransactionSpec } from '@codemirror/state';
 import type { StateField } from '@codemirror/state';
 import { Decoration, EditorView } from '@codemirror/view';
@@ -744,6 +744,10 @@ describe('tableExtension widget reuse', () => {
     vi.stubGlobal('createDiv', () => ({}));
     vi.stubGlobal('window', globalThis);
     vi.useFakeTimers();
+    onTestFinished(() => {
+      vi.useRealTimers();
+      vi.unstubAllGlobals();
+    });
     const doc = '```budget\nFood:\n\t[ ] | Milk | 2\nprose line\n\t[ ] | Eggs | 3\n```\n';
     const { view, text } = liveView(doc);
     const [widget] = widgetsOf(view.state.field(realTableField));
@@ -760,7 +764,5 @@ describe('tableExtension widget reuse', () => {
     actions.updateRow({ ...milk, checked: true });
 
     expect(text()).toBe(doc.replace('[ ] | Milk', '[x] | Milk'));
-    vi.useRealTimers();
-    vi.unstubAllGlobals();
   });
 });

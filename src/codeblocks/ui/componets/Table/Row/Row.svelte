@@ -1,10 +1,11 @@
 <script lang="ts">
-  import { getContext } from 'svelte';
+  import { getContext, untrack } from 'svelte';
   import { Menu } from 'obsidian';
 
   import { t } from '@/i18n';
 
   import type { TableRow, TableStateStore } from '../../../../models';
+  import { withAmount } from '../../../../helpers/withAmount';
   import type { StoreActions } from '../actions';
   import { STORE_ACTIONS_CONTEXT_KEY, STORE_STATE_CONTEXT_KEY } from '../constants';
 
@@ -27,21 +28,18 @@
     }
   };
 
-  // The amount and its text when the edit starts: Escape gives back that amount,
-  // and its text with it. Any other amount drops the text for good.
-  let startAmount: Pick<TableRow, 'amount' | 'amountText'> | null = null;
+  let rowAtEditStart = untrack(() => row);
 
   const handleOnAmountEditing = (isEditing: boolean): void => {
     if (isEditing) {
-      startAmount = { amount: row.amount, amountText: row.amountText };
+      rowAtEditStart = row;
     }
     toggleEditing(isEditing);
   };
 
   const setAmount = (amount: number): void => {
     if (row.amount !== amount) {
-      const amountText = amount === startAmount?.amount ? startAmount.amountText : undefined;
-      updateRow({ ...row, amount, amountText });
+      updateRow(withAmount(row, amount, rowAtEditStart));
     }
   };
 

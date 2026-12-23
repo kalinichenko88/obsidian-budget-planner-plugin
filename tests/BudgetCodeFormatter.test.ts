@@ -1,6 +1,6 @@
 import { expect, test, describe } from 'vitest';
 
-import type { TableRow, TableStoreValues } from '@/codeblocks/models';
+import type { TableStoreValues } from '@/codeblocks/models';
 import { formatBudget } from '@/codeblocks/BudgetCodeFormatter';
 import { BudgetCodeParser } from '@/codeblocks/BudgetCodeParser';
 import { NO_CATEGORY_ID, NO_CATEGORY_NAME } from '@/codeblocks/helpers/noCategory';
@@ -399,6 +399,16 @@ Test:
       );
     });
 
+    test('should write no line of a category that is deleted', () => {
+      const parsed = new BudgetCodeParser('Food:\none\n\t[ ] | Milk | 2\ntwo\nTrips:').parse();
+      const [foodId, tripsId] = parsed.categories.keys();
+      parsed.categories.delete(foodId);
+      parsed.rows.delete(foodId);
+
+      expect(parsed.categories.has(tripsId)).toBe(true);
+      expect(formatBudget(parsed)).toBe('```budget\nTrips:\n```');
+    });
+
     test('should keep a line above everything at the top when the categories move', () => {
       const parsed = new BudgetCodeParser('prose line\n\t[ ] | Milk | 2\nFood:').parse();
       const categories = new Map([...parsed.categories].reverse());
@@ -410,7 +420,7 @@ Test:
   });
 
   describe('text of an amount', () => {
-    test.each(['$1,234.56', '500 rub', '12,50', 'TBD', 'until May 2026', '1.200.000'])(
+    test.each(['$1,234.56', '500 rub', '12,50', 'TBD', 'until May 2026', '1.200.000', '1.2.3e+5'])(
       'should write "%s" back as it is',
       (text) => {
         const inner = `Home:\n\t[ ] | Rent | ${text} | note`;
@@ -420,21 +430,6 @@ Test:
         );
       }
     );
-
-    test('should write the number after an edit, and the text again after Escape', () => {
-      const parsed = new BudgetCodeParser('Home:\n\t[ ] | Rent | TBD').parse();
-      const withAmount = (amount: number): TableStoreValues => {
-        const rows = [...parsed.rows].map(([id, group]): [string, TableRow[]] => {
-          return [id, group.map((row): TableRow => ({ ...row, amount }))];
-        });
-
-        return { ...parsed, rows: new Map(rows) };
-      };
-
-      expect(formatBudget(withAmount(700))).toContain('| Rent | 700\n');
-      // Escape puts the first value back.
-      expect(formatBudget(withAmount(0))).toContain('| Rent | TBD\n');
-    });
   });
 
   describe('pipes in the name column', () => {
