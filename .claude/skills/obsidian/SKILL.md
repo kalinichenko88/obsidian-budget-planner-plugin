@@ -1,27 +1,16 @@
 ---
 name: obsidian
 version: 1.1.0
-description: Comprehensive guidelines for Obsidian.md plugin development including all 27 ESLint rules, TypeScript best practices, memory management, API usage (requestUrl vs fetch), UI/UX standards, and submission requirements. Use when working with Obsidian plugins, main.ts files, manifest.json, Plugin class, MarkdownView, TFile, vault operations, or any Obsidian API development.
+description: Comprehensive guidelines for Obsidian.md plugin development including the ESLint rules, TypeScript best practices, memory management, API usage (requestUrl vs fetch), UI/UX standards, and submission requirements. Use when working with Obsidian plugins, main.ts files, manifest.json, Plugin class, MarkdownView, TFile, vault operations, or any Obsidian API development.
 ---
 
 # Obsidian Plugin Development Guidelines
 
-You are assisting with Obsidian plugin development. Follow these comprehensive guidelines derived from the official Obsidian ESLint plugin rules, submission requirements, and best practices.
-
-## Core Principles
-
-1. **Memory Safety**: Prevent memory leaks through proper resource management
-2. **Type Safety**: Use proper type narrowing and avoid unsafe casts
-3. **API Best Practices**: Follow Obsidian's recommended patterns
-4. **User Experience**: Maintain consistency in UI/UX across plugins
-5. **Platform Compatibility**: Ensure cross-platform support (including iOS)
-6. **Accessibility**: Make all features keyboard and screen reader accessible
-
----
+These guidelines come from the official Obsidian ESLint plugin rules, submission requirements, and best practices.
 
 ## Quick Reference
 
-### Top 27 Most Critical Rules
+### Rules
 
 **Submission & Naming:**
 
@@ -41,13 +30,13 @@ You are assisting with Obsidian plugin development. Follow these comprehensive g
 
 **Styling:** 20. **Use Obsidian CSS variables** - Respects user themes 21. **Scope CSS to plugin containers** - Prevents style conflicts
 
-**Accessibility (MANDATORY):** 22. **Make all interactive elements keyboard accessible** - Accessibility required 23. **Provide ARIA labels for icon buttons** - Accessibility required 24. **Define clear focus indicators** - Use `:focus-visible`
+**Accessibility:** 22. **Make all interactive elements keyboard accessible** - Accessibility required 23. **Provide ARIA labels for icon buttons** - Accessibility required 24. **Define clear focus indicators** - Use `:focus-visible`
 
 **Security & Compatibility:** 25. **Don't use `innerHTML`/`outerHTML`** - Security risk (XSS) 26. **Avoid regex lookbehind** - iOS < 16.4 incompatibility
 
 **Code Quality:** 27. **Remove all sample/template code** - MyPlugin, SampleModal, etc.
 
-**Review Bot (CodeMirror plugins):** 28. **Avoid `| null` unions with `@codemirror/*` types** - Bot can't resolve them; use optional properties (`?`) instead 29. **`void unmount()` for Svelte 5** - `unmount()` returns Promise, must be handled 30. **`eslint-plugin-obsidian` requires ESLint 8** - Incompatible with ESLint 9+/10+
+**Review Bot (CodeMirror plugins):** 28. **Avoid `| null` unions with `@codemirror/*` types** - Bot can't resolve them; use optional properties (`?`) instead 29. **`void unmount()` for Svelte 5** - `unmount()` returns Promise, must be handled 30. **The rules are in `eslint-plugin-obsidianmd`** - `eslint-plugin-obsidian` is a different plugin, for `react-obsidian`
 
 ---
 
@@ -92,13 +81,13 @@ For comprehensive information on specific topics, see the reference files:
 
 ### [Accessibility (A11y)](reference/accessibility.md)
 
-- Keyboard navigation (MANDATORY)
-- ARIA labels and roles (MANDATORY)
+- Keyboard navigation
+- ARIA labels and roles
 - Tooltips and accessibility
-- Focus management (MANDATORY)
-- Focus visible styles (MANDATORY)
-- Screen reader support (MANDATORY)
-- Mobile and touch accessibility (MANDATORY)
+- Focus management
+- Focus visible styles
+- Screen reader support
+- Mobile and touch accessibility
 - Accessibility checklist
 
 ### [Code Quality & Best Practices](reference/code-quality.md)
@@ -114,7 +103,7 @@ For comprehensive information on specific topics, see the reference files:
 
 - Repository structure
 - ObsidianReviewBot automated scan (CodeMirror type workarounds, `/skip` process)
-- `eslint-plugin-obsidian` local testing limitations
+- Running the rules locally with `eslint-plugin-obsidianmd`
 - Submission process
 - Semantic versioning
 - Testing checklist
@@ -164,7 +153,7 @@ For comprehensive information on specific topics, see the reference files:
 - Support both light and dark themes via CSS variables
 - Follow Obsidian's 4px spacing grid
 
-**Accessibility (MANDATORY)**:
+**Accessibility**:
 
 - Make all interactive elements keyboard accessible
 - Provide ARIA labels for icon buttons
@@ -220,7 +209,7 @@ For comprehensive information on specific topics, see the reference files:
 - Don't hardcode colors, sizes, or spacing (use CSS variables)
 - Don't use broad CSS selectors (scope to plugin)
 - Don't manually switch themes (CSS variables adapt automatically)
-- Don't create `<link>` or `<style>` elements (use `styles.css` file)
+- Don't create `<link>` or `<style>` elements from code (put styles in the `<style>` block of the Svelte component)
 
 **Security & Compatibility**:
 
@@ -338,7 +327,7 @@ button.addEventListener('click', () => {
 
 - These guidelines are based on `eslint-plugin-obsidianmd` which is under active development
 - Rules marked as auto-fixable can be automatically corrected with ESLint's `--fix` flag
-- **Accessibility is NOT optional** - all interactive elements must be keyboard accessible
+- All interactive elements must be keyboard accessible
 - Always test on mobile devices if your plugin is not desktop-only
 
-When helping with Obsidian plugin development, proactively apply these rules and suggest improvements based on these guidelines. Refer to the detailed reference files for comprehensive information on specific topics.
+Apply these rules to the code the task changes.

@@ -121,7 +121,7 @@ Rationale: Obsidian handles leaf cleanup automatically. Manual detachment can ca
 
 ---
 
-## Use getActiveLeavesOfType() Instead of Storing Views
+## Use getLeavesOfType() Instead of Storing Views
 
 Rule: Official guidelines (relates to no-view-references-in-plugin)
 
@@ -141,4 +141,4 @@ const views = this.app.workspace
   .map((leaf) => leaf.view as MyCustomView);
 ```
 
-Rationale: Don't store references to custom views. Use `getLeavesOfType()` or `getActiveLeavesOfType()` to access them when needed.
+Rationale: Don't store references to custom views. Use `getLeavesOfType()` to access them when needed.

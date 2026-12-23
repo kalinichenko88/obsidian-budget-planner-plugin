@@ -1,6 +1,6 @@
 # Accessibility (A11y)
 
-Accessibility is MANDATORY for Obsidian plugins. All users, regardless of ability, must be able to use your plugin.
+The keyboard, ARIA, focus, screen reader and touch rules below are requirements, because people who use only a keyboard, a screen reader or touch must be able to use the plugin.
 
 ## Table of Contents
 
@@ -19,7 +19,7 @@ Accessibility is MANDATORY for Obsidian plugins. All users, regardless of abilit
 
 ### Keyboard Navigation
 
-Rule: Accessibility best practice - MANDATORY
+Rule: Accessibility best practice
 
 All interactive elements must be keyboard accessible. Users should be able to navigate and interact with your plugin using only the keyboard.
 
@@ -52,7 +52,7 @@ element.addEventListener('keydown', (e) => {
 
 ### ARIA Labels and Roles
 
-Rule: Accessibility best practice - MANDATORY
+Rule: Accessibility best practice
 
 Provide proper ARIA labels and roles for all interactive elements, especially icons and buttons without visible text.
 
@@ -127,7 +127,7 @@ button.setAttr('data-tooltip-position', 'bottom');
 
 ### Focus Management
 
-Rule: Accessibility best practice - MANDATORY
+Rule: Accessibility best practice
 
 Manage focus appropriately when opening modals, menus, or changing context.
 
@@ -168,7 +168,7 @@ export class MyModal extends Modal {
 
 ### Focus Visible Styles
 
-Rule: Accessibility best practice - MANDATORY
+Rule: Accessibility best practice
 
 Define clear focus indicators using CSS `:focus-visible` pseudo-class.
 
@@ -212,7 +212,7 @@ Define clear focus indicators using CSS `:focus-visible` pseudo-class.
 
 ### Screen Reader Support
 
-Rule: Accessibility best practice - MANDATORY
+Rule: Accessibility best practice
 
 Ensure your plugin works well with screen readers.
 
@@ -252,7 +252,7 @@ const item = list.createEl('li', {
 
 ### Mobile and Touch Accessibility
 
-Rule: Platform compatibility - MANDATORY
+Rule: Platform compatibility
 
 Ensure touch targets are appropriately sized and spaced for mobile users.
 
@@ -283,7 +283,7 @@ Ensure touch targets are appropriately sized and spaced for mobile users.
 
 ## Accessibility Checklist
 
-**IMPORTANT**: Accessibility is NOT optional. When implementing UI elements, ensure:
+When implementing UI elements, ensure:
 
 - [ ] All interactive elements are keyboard accessible (Enter/Space support)
 - [ ] Tab order is logical and intuitive

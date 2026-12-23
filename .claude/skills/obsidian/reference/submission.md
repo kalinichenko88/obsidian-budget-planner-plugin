@@ -134,9 +134,9 @@ function getField() {
 }
 ```
 
-### `eslint-plugin-obsidian` Local Testing
+### Running the Rules Locally
 
-The official `eslint-plugin-obsidian` (npm: `eslint-plugin-obsidian`) requires **ESLint 8** and is incompatible with ESLint 9+/10+. If your project uses a newer ESLint version, you cannot run the bot's checks locally.
+The official plugin is `eslint-plugin-obsidianmd` (repository `obsidianmd/eslint-plugin`). It needs ESLint 9.19 or later. This project does not have it installed, so `npm run lint` does not check these rules. Do not install `eslint-plugin-obsidian`: it is a different plugin, for `react-obsidian`, and it needs ESLint 8.
 
 ---
 
@@ -145,7 +145,7 @@ The official `eslint-plugin-obsidian` (npm: `eslint-plugin-obsidian`) requires *
 ### 1. Create GitHub Release
 
 - Tag must match version in `manifest.json`
-- Include: `manifest.json`, `main.js`, `styles.css`
+- Attach only `manifest.json` and `main.js`: Obsidian's reviewer flags any other asset as unsupported, and this plugin has no `styles.css` (the build puts the styles into `main.js`)
 
 ### 2. Submit to community-plugins.json
 

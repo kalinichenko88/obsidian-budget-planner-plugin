@@ -33,7 +33,7 @@ element.setAttribute('style', 'margin: 10px;');
 // Add class in TypeScript
 element.addClass('my-custom-element');
 
-// Define styles in styles.css using Obsidian CSS variables
+// Define styles in the component's <style> block using Obsidian CSS variables
 .my-custom-element {
   color: var(--text-error);
   font-size: var(--font-ui-small);
@@ -71,12 +71,11 @@ containerEl.createEl('style');
 ✅ **CORRECT**:
 
 ```typescript
-// Use styles.css file in your plugin root
-// Obsidian automatically loads it for you
-// No manual CSS loading needed!
+// Put styles in the <style> block of the Svelte component
+// The build puts them into main.js, so nothing loads CSS by hand
 ```
 
-Rationale: Creating and attaching `<link>` or `<style>` elements is not allowed. For loading CSS, use a `styles.css` file in your plugin directory, which Obsidian loads automatically.
+Rationale: Creating and attaching `<link>` or `<style>` elements is not allowed. This plugin has no `styles.css`: put styles in the `<style>` block of a Svelte component, and the build puts them into `main.js`.
 
 ---
 
