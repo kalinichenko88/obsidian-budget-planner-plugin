@@ -5,6 +5,16 @@ All notable changes to this project are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.4.1] - 2026-12-23
+
+### Fixed
+
+- The plugin now loads on iOS and iPadOS versions below 16.4.
+
+### Under the hood
+
+- Cleared the warnings from the Obsidian catalog review and added a lint check against the regex syntax that older iOS cannot read.
+
 ## [1.4.0] - 2026-12-23
 
 ### Added
@@ -132,6 +142,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Upgraded core tooling (Vite 8, TypeScript 6, ESLint 10, Vitest 4) and refreshed dependencies, refactored internal state management and decoration updates, expanded test coverage, and rebuilt the release workflow around a `/release` Claude Code slash command with automated CHANGELOG extraction.
 
+[1.4.1]: https://github.com/kalinichenko88/obsidian-budget-planner-plugin/compare/1.4.0...1.4.1
 [1.4.0]: https://github.com/kalinichenko88/obsidian-budget-planner-plugin/compare/1.3.0...1.4.0
 [1.3.0]: https://github.com/kalinichenko88/obsidian-budget-planner-plugin/compare/1.2.8...1.3.0
 [1.2.8]: https://github.com/kalinichenko88/obsidian-budget-planner-plugin/compare/1.2.7...1.2.8
