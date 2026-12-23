@@ -4,6 +4,7 @@ import { t } from '@/i18n';
 
 import type { CategoryId, RowId, TableRow, TableStateStore, TableStore } from '../../../models';
 import { generateId } from '../../../helpers/generateId';
+import { BLOCK_TOP_ID, NO_CATEGORY_NAME } from '../../../helpers/noCategory';
 import { SortColumn, SortOrder } from './models';
 
 export interface StoreActions {
@@ -29,7 +30,7 @@ export function createStoreActions(
   store: TableStore,
   tableState: TableStateStore,
   onTableChange: () => void,
-  markDirty?: () => void
+  markDirty: () => void
 ): StoreActions {
   const getCategoryByRowId = (rowId: RowId | null): CategoryId | null => {
     if (rowId === null) {
@@ -68,7 +69,7 @@ export function createStoreActions(
       }
 
       const rowId = generateId();
-      markDirty?.();
+      markDirty();
 
       store.update((state) => {
         const newRows = new Map(state.rows);
@@ -92,7 +93,7 @@ export function createStoreActions(
       onTableChange();
     },
     updateRow: (data: TableRow): void => {
-      markDirty?.();
+      markDirty();
       store.update((state) => {
         const newRows = new Map<CategoryId, TableRow[]>();
         for (const [categoryId, categoryRows] of state.rows) {
@@ -118,23 +119,33 @@ export function createStoreActions(
       if (rowId === null) {
         return;
       }
-      markDirty?.();
+      markDirty();
 
       store.update((state) => {
         const newRows = new Map<CategoryId, TableRow[]>();
+        const newNotes = new Map(state.notes);
         for (const [categoryId, categoryRows] of state.rows) {
+          const index = categoryRows.findIndex((row) => row.id === rowId);
           newRows.set(
             categoryId,
             categoryRows.filter((row) => row.id !== rowId)
           );
+
+          // The lines below the deleted row stay in the note, below the line above it.
+          const notes = newNotes.get(rowId);
+          if (index !== -1 && notes) {
+            const aboveId = categoryRows[index - 1]?.id ?? categoryId;
+            newNotes.set(aboveId, [...(newNotes.get(aboveId) ?? []), ...notes]);
+            newNotes.delete(rowId);
+          }
         }
-        return { ...state, rows: newRows };
+        return { ...state, rows: newRows, notes: newNotes };
       });
 
       onTableChange();
     },
     sortRows: (sortOrder: SortOrder, column: SortColumn): void => {
-      markDirty?.();
+      markDirty();
       store.update((state) => {
         const newRows = new Map<CategoryId, TableRow[]>();
         for (const [categoryId, categoryRows] of state.rows) {
@@ -162,7 +173,7 @@ export function createStoreActions(
     },
     newCategory: (): void => {
       const newRowId = generateId();
-      markDirty?.();
+      markDirty();
 
       store.update((state) => {
         const newCategory = generateId();
@@ -177,7 +188,7 @@ export function createStoreActions(
         const newRows = new Map(state.rows);
         newCategories.set(newCategory, `${t('newCategoryName')} ${newCategories.size + 1}`);
         newRows.set(newCategory, [newRow]);
-        return { categories: newCategories, rows: newRows };
+        return { ...state, categories: newCategories, rows: newRows };
       });
 
       tableState.update((state) => ({
@@ -188,7 +199,7 @@ export function createStoreActions(
       onTableChange();
     },
     updateCategory: (categoryId: CategoryId, name: string): void => {
-      markDirty?.();
+      markDirty();
       store.update((state) => {
         const newCategories = new Map(state.categories);
         newCategories.set(categoryId, name);
@@ -198,13 +209,23 @@ export function createStoreActions(
       onTableChange();
     },
     deleteCategory: (categoryId: CategoryId): void => {
-      markDirty?.();
+      markDirty();
       store.update((state) => {
         const newCategories = new Map(state.categories);
         const newRows = new Map(state.rows);
+        const newNotes = new Map(state.notes);
         newCategories.delete(categoryId);
         newRows.delete(categoryId);
-        return { categories: newCategories, rows: newRows };
+
+        // The no-category group can have no line of its own in the note: then
+        // the lines below it are the top of the block, not a part of the group.
+        const notes = newNotes.get(categoryId);
+        if (notes && state.categories.get(categoryId) === NO_CATEGORY_NAME) {
+          newNotes.set(BLOCK_TOP_ID, [...(newNotes.get(BLOCK_TOP_ID) ?? []), ...notes]);
+          newNotes.delete(categoryId);
+        }
+
+        return { categories: newCategories, rows: newRows, notes: newNotes };
       });
 
       onTableChange();
@@ -215,7 +236,7 @@ export function createStoreActions(
       toCategoryId: CategoryId,
       newIndex: number
     ): void => {
-      markDirty?.();
+      markDirty();
       store.update((state) => {
         const sourceRows = state.rows.get(fromCategoryId);
         if (!sourceRows) return state;
@@ -243,7 +264,7 @@ export function createStoreActions(
       onTableChange();
     },
     moveCategory: (categoryId: CategoryId, newIndex: number): void => {
-      markDirty?.();
+      markDirty();
       store.update((state) => {
         const entries = Array.from(state.categories.entries());
 

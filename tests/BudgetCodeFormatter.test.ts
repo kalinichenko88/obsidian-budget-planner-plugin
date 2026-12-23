@@ -274,6 +274,15 @@ Test:
       expect(result).toContain('Time:');
     });
 
+    test.each(['```Food', ' ```Food', '`````Food', '``` ```Food'])(
+      'should not let the category name "%s" close the block',
+      (name) => {
+        const result = formatBudget({ categories: new Map([['cat1', name]]), rows: new Map() });
+
+        expect(result).toBe('```budget\nFood:\n```');
+      }
+    );
+
     test('should preserve category name with colon in the middle', () => {
       const categories = new Map();
       categories.set('cat1', 'Food: Weekly');
@@ -373,6 +382,54 @@ Test:
 
       expect(formatBudget(emptied)).toBe(fenced('Food:'));
     });
+  });
+
+  describe('lines that are neither a row nor a category', () => {
+    test.each([
+      ['between two rows', 'Food:\n\t[ ] | Milk | 2\nprose line\n\t[ ] | Eggs | 3'],
+      ['below a category line', 'Food:\nprose line\n\t[ ] | Milk | 2'],
+      ['at the end of a category', 'Food:\n\t[ ] | Milk | 2\nprose line\nTrips:'],
+      ['above the first category', 'prose line\nFood:\n\t[ ] | Milk | 2'],
+      ['above the first row of a block with no category', 'prose line\n\t[ ] | Milk | 2'],
+      ['in a block with nothing else', 'prose line'],
+      ['with its own indent, order and trailing spaces', 'Food:\n\t- one:\n    - two  \n# three'],
+    ])('should keep a line %s', (_place, inner) => {
+      expect(formatBudget(new BudgetCodeParser(inner).parse())).toBe(
+        `\`\`\`budget\n${inner}\n\`\`\``
+      );
+    });
+
+    test('should write no line of a category that is deleted', () => {
+      const parsed = new BudgetCodeParser('Food:\none\n\t[ ] | Milk | 2\ntwo\nTrips:').parse();
+      const [foodId, tripsId] = parsed.categories.keys();
+      parsed.categories.delete(foodId);
+      parsed.rows.delete(foodId);
+
+      expect(parsed.categories.has(tripsId)).toBe(true);
+      expect(formatBudget(parsed)).toBe('```budget\nTrips:\n```');
+    });
+
+    test('should keep a line above everything at the top when the categories move', () => {
+      const parsed = new BudgetCodeParser('prose line\n\t[ ] | Milk | 2\nFood:').parse();
+      const categories = new Map([...parsed.categories].reverse());
+
+      expect(formatBudget({ ...parsed, categories })).toBe(
+        `\`\`\`budget\nprose line\nFood:\n${NO_CATEGORY_NAME}:\n\t[ ] | Milk | 2\n\`\`\``
+      );
+    });
+  });
+
+  describe('text of an amount', () => {
+    test.each(['$1,234.56', '500 rub', '12,50', 'TBD', 'until May 2026', '1.200.000', '1.2.3e+5'])(
+      'should write "%s" back as it is',
+      (text) => {
+        const inner = `Home:\n\t[ ] | Rent | ${text} | note`;
+
+        expect(formatBudget(new BudgetCodeParser(inner).parse())).toBe(
+          `\`\`\`budget\n${inner}\n\`\`\``
+        );
+      }
+    );
   });
 
   describe('pipes in the name column', () => {

@@ -45,6 +45,7 @@ describe('BudgetCodeParser', () => {
       checked: false,
       name: 'Salary',
       amount: 5000,
+      amountText: '5000',
       comment: 'Monthly',
     });
 
@@ -59,6 +60,7 @@ describe('BudgetCodeParser', () => {
       checked: false,
       name: 'Rent',
       amount: 1500,
+      amountText: '1500',
       comment: 'Housing',
     });
   });
@@ -99,6 +101,36 @@ describe('BudgetCodeParser', () => {
     expect(rows).toHaveLength(2);
     expect(rows[0].amount).toBe(1234.56);
     expect(rows[1].amount).toBe(-500.75);
+  });
+
+  test.each(['Rent', '[x] | Rent', 'Rent |  | in May'])(
+    'should read "%s |" with no amount as a row with amount 0',
+    (line) => {
+      const { rows, notes } = new BudgetCodeParser(`Home:\n\t${line} |`).parse();
+
+      expect([...rows.values()][0]).toMatchObject([{ name: 'Rent', amount: 0 }]);
+      expect(notes.size).toBe(0);
+    }
+  );
+
+  test.each([
+    ['$1,234.56', 1234.56],
+    ['500 rub', 500],
+    ['TBD', 0],
+    // As the table writes a very large and a very small amount.
+    ['1e+21', 1e21],
+    ['1e-7', 1e-7],
+    ['1.2.3e+5', 1.2],
+    ['20e+5', 205],
+    ['1e+999', 0],
+    ['the trip 2026]]', 2026],
+  ])('should read "%s" as an amount and keep its text', (amountText, amount) => {
+    const { rows, notes } = new BudgetCodeParser(`Home:\n\tRent | ${amountText} | note`).parse();
+
+    expect([...rows.values()][0]).toMatchObject([
+      { name: 'Rent', amount, amountText, comment: 'note' },
+    ]);
+    expect(notes.size).toBe(0);
   });
 
   test('should ignore empty lines', () => {

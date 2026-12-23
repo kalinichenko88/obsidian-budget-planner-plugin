@@ -1,16 +1,9 @@
 <script lang="ts">
-  import { get } from 'svelte/store';
   import { setContext, untrack } from 'svelte';
 
   import { t } from '@/i18n';
 
-  import type {
-    MarkdownContext,
-    TableCategories,
-    TableRows,
-    TableStateStore,
-    TableStore,
-  } from '../../../models';
+  import type { MarkdownContext, TableStateStore, TableStore } from '../../../models';
   import { createStoreActions } from './actions';
   import {
     STORE_CONTEXT_KEY,
@@ -30,8 +23,8 @@
   type Props = {
     tableStore: TableStore;
     tableStateStore: TableStateStore;
-    onTableChange: (categories: TableCategories, rows: TableRows) => void;
-    markDirty?: () => void;
+    onTableChange: () => void;
+    markDirty: () => void;
     markdown?: MarkdownContext | null;
   };
 
@@ -49,13 +42,8 @@
     setContext(MARKDOWN_CONTEXT_KEY, markdown);
   });
 
-  const syncToDocument = (): void => {
-    const state = get(tableStore);
-    onTableChange(state.categories, state.rows);
-  };
-
   const storeActions = untrack(() =>
-    createStoreActions(tableStore, tableStateStore, syncToDocument, markDirty)
+    createStoreActions(tableStore, tableStateStore, onTableChange, markDirty)
   );
   setContext(STORE_ACTIONS_CONTEXT_KEY, storeActions);
 

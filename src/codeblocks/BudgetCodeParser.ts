@@ -1,22 +1,25 @@
-import type { TableCategories, TableRows, CategoryId, TableRow } from './models';
+import type { TableCategories, TableNotes, TableRows, CategoryId, TableRow } from './models';
 import { generateId } from './helpers/generateId';
 import { splitRowCells } from './helpers/splitRowCells';
-import { NO_CATEGORY_ID, NO_CATEGORY_NAME } from './helpers/noCategory';
+import { BLOCK_TOP_ID, NO_CATEGORY_ID, NO_CATEGORY_NAME } from './helpers/noCategory';
 
 type ParseReturn = {
   categories: TableCategories;
   rows: TableRows;
+  notes: TableNotes;
 };
 
 export class BudgetCodeParser {
   protected readonly rawData: string[];
   protected readonly categories: TableCategories;
   protected readonly rows: TableRows;
+  protected readonly notes: TableNotes;
 
   constructor(code: string) {
     this.rawData = code.split(/\r?\n/);
     this.categories = new Map();
     this.rows = new Map();
+    this.notes = new Map();
   }
 
   protected isCategoryRow(line: string): boolean {
@@ -27,17 +30,17 @@ export class BudgetCodeParser {
     return cell === '[x]' || cell === '[X]';
   }
 
-  protected parseAmount(value: string): number {
-    if (!value || value.trim() === '') return 0;
+  protected parseAmount(text: string): number {
+    // `toString()` gives this form for a very large or a very small number.
+    const isExponentForm = /^-?\d(\.\d+)?e[+-]\d+$/.test(text);
+    const amount = isExponentForm ? Number(text) : parseFloat(text.replaceAll(/[^\d.-]/g, ''));
 
-    const sanitized = value.replaceAll(/[^\d.-]/g, '');
-    const amount = parseFloat(sanitized);
-
-    return isNaN(amount) ? 0 : amount;
+    return Number.isFinite(amount) ? amount : 0;
   }
 
   public parse(): ParseReturn {
     let categoryId: CategoryId = NO_CATEGORY_ID;
+    let lineAboveId = BLOCK_TOP_ID;
 
     for (const line of this.rawData) {
       if (!line.trim()) {
@@ -47,10 +50,15 @@ export class BudgetCodeParser {
       if (this.isCategoryRow(line)) {
         categoryId = generateId();
         this.categories.set(categoryId, line.replace(/:$/, ''));
+        lineAboveId = categoryId;
         continue;
       }
 
       if (!line.includes('|')) {
+        const notes = this.notes.get(lineAboveId) || [];
+        notes.push(line);
+
+        this.notes.set(lineAboveId, notes);
         continue;
       }
 
@@ -61,6 +69,7 @@ export class BudgetCodeParser {
         checked: this.getCheckboxState(cells.checkbox),
         name: cells.name,
         amount: this.parseAmount(cells.amount),
+        amountText: cells.amount,
         comment: cells.comment,
       };
 
@@ -74,11 +83,13 @@ export class BudgetCodeParser {
       rows.push(row);
 
       this.rows.set(categoryId, rows);
+      lineAboveId = row.id;
     }
 
     return {
       categories: this.categories,
       rows: this.rows,
+      notes: this.notes,
     };
   }
 }

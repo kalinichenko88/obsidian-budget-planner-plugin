@@ -1,4 +1,4 @@
-import { describe, test, expect, vi, beforeEach, afterEach } from 'vitest';
+import { describe, test, expect, vi, beforeEach, afterEach, onTestFinished } from 'vitest';
 import { EditorState, RangeSetBuilder, Transaction, type TransactionSpec } from '@codemirror/state';
 import type { StateField } from '@codemirror/state';
 import { Decoration, EditorView } from '@codemirror/view';
@@ -38,7 +38,8 @@ import { TableWidget } from '@/codeblocks/TableWidget';
 import { tableExtension } from '@/codeblocks/tableExtension';
 import { BudgetCodeParser } from '@/codeblocks/BudgetCodeParser';
 import * as constants from '@/codeblocks/constants';
-import type { TableCategories, TableRows, TableStore } from '@/codeblocks/models';
+import { createStoreActions } from '@/codeblocks/ui/componets/Table/actions';
+import type { TableCategories, TableRows, TableStateStore, TableStore } from '@/codeblocks/models';
 
 // Captured before any spy replaces it — tableExtension registers on import.
 const realTableField = constants.getTableField() as StateField<DecorationSet>;
@@ -64,7 +65,7 @@ const findCurrentPosition = (
   view: EditorView
 ): { from: number; to: number } | null => (widget as any).findCurrentPosition(view);
 const dispatchChanges = (widget: TableWidget, categories: TableCategories, rows: TableRows): void =>
-  (widget as any).dispatchChanges(categories, rows);
+  (widget as any).dispatchChanges({ categories, rows });
 const ensureTrailingNewline = (widget: TableWidget): void =>
   (widget as any).ensureTrailingNewline();
 /** As CodeMirror calls it: with the DOM of the current mount. */
@@ -426,6 +427,31 @@ describe('TableWidget', () => {
       expect(get(getPrivate(widget, 'tableStore') as TableStore).rows).toBe(pending);
     });
 
+    test('a change from the table of an earlier mount still reaches the note', () => {
+      // As a context menu that stays open while CodeMirror draws the block again.
+      const widget = new TableWidget(CATEGORIES, ROWS);
+      const { dispatchMock } = setupWidget(widget);
+      const view = getPrivate(widget, 'view') as EditorView;
+      vi.spyOn(view.state, 'field').mockImplementation(((f: unknown) => {
+        return f === mockField ? decoSetOf([[widget, 0, 100]]) : undefined;
+      }) as typeof view.state.field);
+      widget.toDOM(view);
+      const old = vi.mocked(mount).mock.calls.at(-1)?.[1]?.props as {
+        tableStore: TableStore;
+        onTableChange: () => void;
+        markDirty: () => void;
+      };
+
+      widget.toDOM(view);
+      old.markDirty();
+      old.tableStore.update((state) => {
+        return { ...state, rows: rowsWith('Late', 1) };
+      });
+      old.onTableChange();
+
+      expect(dispatchMock.mock.calls.at(-1)?.[0].changes.insert).toContain('Late');
+    });
+
     test('toDOM() writes the store values that a failed write left out of the note', () => {
       const widget = new TableWidget(CATEGORIES, ROWS);
       const dispatchMock = vi.fn();
@@ -598,6 +624,33 @@ describe('tableExtension widget reuse', () => {
   const buildState = (doc: string): EditorState =>
     EditorState.create({ doc, extensions: tableExtension });
 
+  type MountProps = {
+    tableStore: TableStore;
+    tableStateStore: TableStateStore;
+    onTableChange: () => void;
+    markDirty: () => void;
+  };
+
+  /** A view that applies each dispatch to a real state. */
+  const liveView = (doc: string): { view: EditorView; text: () => string } => {
+    let state = buildState(doc);
+    const view = {
+      get state(): EditorState {
+        return state;
+      },
+      dispatch: (spec: TransactionSpec): void => {
+        state = state.update(spec).state;
+      },
+    } as unknown as EditorView;
+
+    return {
+      view,
+      text: (): string => {
+        return state.doc.toString();
+      },
+    };
+  };
+
   test('keeps the surviving instance when an identical earlier block is deleted', () => {
     const state = buildState(`${BLOCK}\n\n${BLOCK}`);
     const [, second] = widgetsOf(state.field(realTableField));
@@ -675,23 +728,41 @@ describe('tableExtension widget reuse', () => {
   });
 
   test('keeps the newline of ensureTrailingNewline out of the block', () => {
-    let state = buildState(BLOCK);
-    const [widget] = widgetsOf(state.field(realTableField));
-    const view = {
-      get state(): EditorState {
-        return state;
-      },
-      dispatch: (spec: TransactionSpec): void => {
-        state = state.update(spec).state;
-      },
-    };
+    const { view, text } = liveView(BLOCK);
+    const [widget] = widgetsOf(view.state.field(realTableField));
     setPrivate(widget, 'view', view);
 
     ensureTrailingNewline(widget);
 
-    const iter = state.field(realTableField).iter();
-    expect(state.doc.toString()).toBe(`${BLOCK}\n`);
+    const iter = view.state.field(realTableField).iter();
+    expect(text()).toBe(`${BLOCK}\n`);
     expect([iter.from, iter.to]).toEqual([0, BLOCK.length]);
     expect(iter.value?.spec.widget).toBe(widget);
+  });
+
+  test('a click on a checkbox keeps a line that is neither a row nor a category', () => {
+    vi.stubGlobal('createDiv', () => ({}));
+    vi.stubGlobal('window', globalThis);
+    vi.useFakeTimers();
+    onTestFinished(() => {
+      vi.useRealTimers();
+      vi.unstubAllGlobals();
+    });
+    const doc = '```budget\nFood:\n\t[ ] | Milk | 2\nprose line\n\t[ ] | Eggs | 3\n```\n';
+    const { view, text } = liveView(doc);
+    const [widget] = widgetsOf(view.state.field(realTableField));
+
+    widget.toDOM(view);
+    const props = vi.mocked(mount).mock.calls.at(-1)?.[1]?.props as MountProps;
+    const actions = createStoreActions(
+      props.tableStore,
+      props.tableStateStore,
+      props.onTableChange,
+      props.markDirty
+    );
+    const [milk] = [...get(props.tableStore).rows.values()][0];
+    actions.updateRow({ ...milk, checked: true });
+
+    expect(text()).toBe(doc.replace('[ ] | Milk', '[x] | Milk'));
   });
 });

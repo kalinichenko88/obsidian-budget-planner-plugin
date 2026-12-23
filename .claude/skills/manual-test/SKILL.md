@@ -143,6 +143,13 @@ Then `node $D close`, and the report.
 8. **Pipe in a name.** `click 'td[title="Milk"] .text'`, `key Mod+a`, `type 'Milk|Oat'`,
    `key Enter`. Expect: `Milk\|Oat` in the note, and the amount of the row stays.
 
+9. **Text in an amount, and a line of text.** Put both in without the table:
+   `eval "(() => { const ed = app.workspace.activeEditor.editor; ed.setValue(ed.getValue().replace('Home:', '\\t[ ] | Rent | TBD\\nprose line\\nHome:')); })()"`,
+   `mark`, `click 'tr.row .check' 0`. Expect: the checkbox, and `TBD` and `prose line` stay. The
+   amount of Rent is `click 'tr.row td.cell .text' 10`: click it, `key Mod+a`, `type '700'`,
+   `key Escape`. Expect: `TBD`. Click it, `key Mod+a`, `type '700'`, `key Enter`. Expect: `700`.
+   Click it, `key Mod+a`, `type '0'`, `key Enter`. Expect: `0`, not `TBD`.
+
 ### Categories (`Subscriptions.md`)
 
 1. **Escape on the group.** `click 'tr.category .text' 0` (it shows "No category"), `key Mod+a`,

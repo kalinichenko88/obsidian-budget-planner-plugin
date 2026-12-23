@@ -1,10 +1,11 @@
 <script lang="ts">
-  import { getContext } from 'svelte';
+  import { getContext, untrack } from 'svelte';
   import { Menu } from 'obsidian';
 
   import { t } from '@/i18n';
 
   import type { TableRow, TableStateStore } from '../../../../models';
+  import { withAmount } from '../../../../helpers/withAmount';
   import type { StoreActions } from '../actions';
   import { STORE_ACTIONS_CONTEXT_KEY, STORE_STATE_CONTEXT_KEY } from '../constants';
 
@@ -21,9 +22,24 @@
   const { selectRow, newCategory, newRow, deleteSelectedRow, updateRow, toggleEditing } =
     getContext<StoreActions>(STORE_ACTIONS_CONTEXT_KEY);
 
-  const setCell = <K extends 'name' | 'amount' | 'comment'>(key: K, value: TableRow[K]): void => {
+  const setCell = <K extends 'name' | 'comment'>(key: K, value: TableRow[K]): void => {
     if (row[key] !== value) {
       updateRow({ ...row, [key]: value });
+    }
+  };
+
+  let rowAtEditStart = untrack(() => row);
+
+  const handleOnAmountEditing = (isEditing: boolean): void => {
+    if (isEditing) {
+      rowAtEditStart = row;
+    }
+    toggleEditing(isEditing);
+  };
+
+  const setAmount = (amount: number): void => {
+    if (row.amount !== amount) {
+      updateRow(withAmount(row, amount, rowAtEditStart));
     }
   };
 
@@ -100,8 +116,8 @@
   <td class="cell">
     <Editable
       value={row.amount}
-      onChange={(value) => setCell('amount', Number(value))}
-      onEditingChange={toggleEditing}
+      onChange={(value) => setAmount(Number(value))}
+      onEditingChange={handleOnAmountEditing}
     />
   </td>
 

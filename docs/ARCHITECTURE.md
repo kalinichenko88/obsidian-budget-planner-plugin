@@ -11,7 +11,7 @@ Budget Planner shows each `budget` code block of a note as an editable table.
 
 The table and the note stay in sync in three steps:
 
-1. **Read.** `tableExtension` finds each block. `BudgetCodeParser` changes the text of the block into categories and rows. `TableWidget` puts them into two Svelte stores and mounts the `Table` component.
+1. **Read.** `tableExtension` finds each block. `BudgetCodeParser` changes the text of the block into categories, rows and notes (the lines that are neither). `TableWidget` puts them into two Svelte stores and mounts the `Table` component.
 2. **Change.** A component calls an action. The action updates a store.
 3. **Write.** In the same call, the action calls `onTableChange`. `TableWidget` formats the store with `formatBudget` and replaces the whole block in the note with one CodeMirror transaction.
 
@@ -41,13 +41,14 @@ A widget stays the same object while its block keeps its start and its text. The
 
 **The data layer** changes the block text into data and back.
 
-- `BudgetCodeParser.ts` reads the text into two maps: the category names by category id, and the rows by category id. The order of the maps is the order in the note.
-- `BudgetCodeFormatter.ts` holds `formatBudget`. It writes the two maps as a whole block with aligned columns.
+- `BudgetCodeParser.ts` reads the text into three maps: the category names by category id, the rows by category id, and the notes. A note is a line that is neither a row nor a category. Its key is the id of the row or the category above it, or `BLOCK_TOP_ID`, so it moves with that id. The order of the first two maps is the order in the note.
+- `BudgetCodeFormatter.ts` holds `formatBudget`. It writes the three maps as a whole block with aligned columns.
 - `helpers/splitRowCells.ts` holds the rule of the `|` separator for the two directions.
-- `helpers/noCategory.ts` holds the id and the name of the group of the rows above the first category line, for the two directions.
+- `helpers/withAmount.ts` gives a row a new amount. `Row.svelte` uses it.
+- `helpers/noCategory.ts` holds the id and the name of the group of the rows above the first category line, and `BLOCK_TOP_ID`, for the two directions.
 - `models/` holds the types that the parts share.
 
-The syntax of a block is in [features.md](features.md). `generateId` makes the ids of the rows and the categories. The ids are not written to the note, so each parse gives new ids. The one exception is the fixed id of the group that the parser makes for the rows above the first category line. `formatBudget` writes no category line for a category with the name of that group while nothing comes before it. The note holds an amount as a plain number.
+The syntax of a block is in [features.md](features.md). `generateId` makes the ids of the rows and the categories. The ids are not written to the note, so each parse gives new ids. The one exception is the fixed id of the group that the parser makes for the rows above the first category line. `formatBudget` writes no category line for a category with the name of that group while no category comes before it. A row keeps the text of its amount in `amountText`. `formatBudget` writes that text, or the plain number when there is none. `withAmount` takes the text off a row when its amount changes.
 
 **The UI** is in `ui/`. The folder name `componets` is a typo that the project keeps.
 
@@ -88,9 +89,9 @@ The plugin has three modules, by area: `codeblocks` (the table), `settings` and 
 - **Edge to the user:** the Svelte components, `createSortables`, `SettingTab`, the command.
 - **Check at the edge:** `BudgetCodeParser`. It changes the text of the note into typed rows one time, before the table gets them.
 - **Logic:** `createStoreActions` in `actions.ts`.
-- **Data:** `TableStore` (categories and rows), `TableStateStore` (selected row, editing flag), `formatBudget`, the note.
+- **Data:** `TableStore` (categories, rows and notes), `TableStateStore` (selected row, editing flag), `formatBudget`, the note.
 
-In `codeblocks`, the imports go one way. The editor layer imports the UI and the data layer. The UI imports the models, `generateId`, `helpers/noCategory.ts` and `i18n`. The data layer imports only its helpers and the models.
+In `codeblocks`, the imports go one way. The editor layer imports the UI and the data layer. The UI imports the models, `generateId`, `helpers/noCategory.ts`, `helpers/withAmount.ts` and `i18n`. The data layer imports only its helpers and the models.
 
 A component reads a store directly. It changes a store only through an action. `Footer` and `CategoryFooter` calculate the totals themselves, from the store.
 

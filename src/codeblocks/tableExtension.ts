@@ -66,13 +66,13 @@ function buildDeco(
   const regex = new RegExp(BUDGET_BLOCK_REGEX.source, BUDGET_BLOCK_REGEX.flags);
   for (const match of state.doc.toString().matchAll(regex)) {
     const [full, inner] = match;
-    const { categories, rows } = new BudgetCodeParser(inner).parse();
+    const { categories, rows, notes } = new BudgetCodeParser(inner).parse();
 
     // Reuse the old widget when the block text is the same, so that callbacks
     // captured in toDOM() find their widget by `spec.widget === this` in
     // findCurrentPosition(), and CodeMirror keeps its DOM.
     const prior = oldByFrom.get(match.index);
-    const widget = prior?.src === full ? prior : new TableWidget(categories, rows, full);
+    const widget = prior?.src === full ? prior : new TableWidget(categories, rows, full, notes);
 
     builder.add(
       match.index,
