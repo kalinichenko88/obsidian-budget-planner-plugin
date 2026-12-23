@@ -1,4 +1,4 @@
-import type { CategoryId, RowId, TableStoreValues } from './models';
+import type { TableStoreValues } from './models';
 import { escapeCell, type RowCells } from './helpers/splitRowCells';
 import { BLOCK_TOP_ID, NO_CATEGORY_NAME } from './helpers/noCategory';
 
@@ -7,7 +7,7 @@ type Line = string | RowCells;
 export function formatBudget(values: TableStoreValues): string {
   const topNotes = values.notes?.get(BLOCK_TOP_ID) ?? [];
   const lines: Line[] = [...topNotes];
-  const pushNotes = (id: RowId | CategoryId): void => {
+  const pushNotes = (id: string): void => {
     values.notes?.get(id)?.forEach((note) => lines.push(note));
   };
 
