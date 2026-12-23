@@ -29,7 +29,7 @@ Entertainment:
 - The comment is all the rest of the line after the amount, so you can use `|` in it, for example in `[[Note|alias]]`.
 - To put `|` in a name by hand, write `\|`. When you type `|` in the table, the plugin does this for you.
 - The table does not show any other line without `|`, for example a note to yourself. The plugin keeps such a line in the block, below the row or the category line above it. The line moves with that row or category. When you delete the row, the line stays. When you delete the category, the lines in it go too. For the "No category" group, the lines that are below none of its rows stay, at the top of the block. Empty lines go on the first change.
-- In the amount, the table reads only digits, `.` and `-`. When that is not a number, the table shows `0`. The note keeps the amount as you typed it, as `$500` or `TBD`, until you change the amount in the table.
+- In the amount, the table reads only digits, `.` and `-`, and takes the first number in them: `$1,234.5` is `1234.5`, and `12,50` is `1250`. With no number, or with no amount, the table shows `0`. The note keeps the text of the amount as you typed it, as `$500` or `TBD`, until you give the row a different amount in the table. In place of an empty amount, the plugin writes `0`.
 
 ## Adding a new code block
 

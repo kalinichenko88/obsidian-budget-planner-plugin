@@ -21,9 +21,27 @@
   const { selectRow, newCategory, newRow, deleteSelectedRow, updateRow, toggleEditing } =
     getContext<StoreActions>(STORE_ACTIONS_CONTEXT_KEY);
 
-  const setCell = <K extends 'name' | 'amount' | 'comment'>(key: K, value: TableRow[K]): void => {
+  const setCell = <K extends 'name' | 'comment'>(key: K, value: TableRow[K]): void => {
     if (row[key] !== value) {
       updateRow({ ...row, [key]: value });
+    }
+  };
+
+  // The amount and its text when the edit starts: Escape gives back that amount,
+  // and its text with it. Any other amount drops the text for good.
+  let startAmount: Pick<TableRow, 'amount' | 'amountText'> | null = null;
+
+  const handleOnAmountEditing = (isEditing: boolean): void => {
+    if (isEditing) {
+      startAmount = { amount: row.amount, amountText: row.amountText };
+    }
+    toggleEditing(isEditing);
+  };
+
+  const setAmount = (amount: number): void => {
+    if (row.amount !== amount) {
+      const amountText = amount === startAmount?.amount ? startAmount.amountText : undefined;
+      updateRow({ ...row, amount, amountText });
     }
   };
 
@@ -100,8 +118,8 @@
   <td class="cell">
     <Editable
       value={row.amount}
-      onChange={(value) => setCell('amount', Number(value))}
-      onEditingChange={toggleEditing}
+      onChange={(value) => setAmount(Number(value))}
+      onEditingChange={handleOnAmountEditing}
     />
   </td>
 

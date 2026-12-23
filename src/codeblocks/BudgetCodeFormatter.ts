@@ -20,7 +20,7 @@ export function formatBudget(values: TableStoreValues): string {
 
     if (!isLeadingNoCategory) {
       // A code fence at the start of the line would close the block.
-      lines.push(`${categoryName.replace(/^\s*`{3,}/, '').replace(/:+$/, '')}:`.trim());
+      lines.push(`${categoryName.replace(/^(\s*`{3,})+/, '').replace(/:+$/, '')}:`.trim());
     }
     pushNotes(categoryId);
 

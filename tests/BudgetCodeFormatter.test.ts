@@ -274,7 +274,7 @@ Test:
       expect(result).toContain('Time:');
     });
 
-    test.each(['```Food', ' ```Food', '`````Food'])(
+    test.each(['```Food', ' ```Food', '`````Food', '``` ```Food'])(
       'should not let the category name "%s" close the block',
       (name) => {
         const result = formatBudget({ categories: new Map([['cat1', name]]), rows: new Map() });
