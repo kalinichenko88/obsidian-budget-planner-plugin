@@ -42,7 +42,7 @@ the same trusted events as from a person. **The note on disk is the result.** Ea
 | `drag <selector> <n> <selector> <m>` | Drags match `n` onto match `m`.                                                                                                                                                                                       |
 | `type <text> [ms]`                   | Types key by key. With `ms`, it waits that long after each key.                                                                                                                                                       |
 | `paste <text>`                       | Puts the whole text in with one input event: the fastest typing.                                                                                                                                                      |
-| `key <key>`                          | `Enter`, `Escape`, `Tab`, `Backspace`, `ArrowDown`, `Mod+a`, `Mod+z`, `Mod+Shift+z`.                                                                                                                                  |
+| `key <key>`                          | `Enter`, `Escape`, `ArrowDown`, a letter, or a letter with `Mod+` or `Mod+Shift+`: `Mod+a`, `Mod+z`, `Mod+Shift+z`.                                                                                                   |
 | `mark`                               | Keeps each note as it is now.                                                                                                                                                                                         |
 | `diff [note]`                        | Waits until Obsidian saved the open note, then shows what changed in each note (or one) since the last `mark`. Before the first `mark`, since the fixture. No output: nothing changed.                                |
 | `eval <expression>`                  | Runs JavaScript in the test vault window and prints the result.                                                                                                                                                       |
@@ -94,18 +94,21 @@ The run has two passes over all the cases. They differ only in speed:
 For each pass:
 
 1. `node $D open`, then `node $D diff`: no output.
-2. For each case below: `note` its note, `mark`, the steps, then `diff`. The diff shows exactly the
-   lines in **Expect**, and no other line. "No change" means no output. After each group:
-   `node $D errors` gives `No errors captured.`
-3. One `shot` per note, with `.table-container tfoot` as the selector (for `Two blocks.md`, one
-   shot with `n` 0 and one with `n` 1). Read each one: the columns are aligned, the totals show.
+2. For each case below: `note` its note, `mark`, the steps, then `diff`. The diff shows the lines
+   in **Expect**, and no other line, except one kind: when a name or an amount gets longer or
+   shorter than the others, the plugin aligns the column again, and the other rows of the block
+   change by spaces only. "No change" means no output. After each group: `node $D errors` gives
+   `No errors captured.`
+3. After the last case, one `shot` per note with a table, `Plain.md` too, with
+   `.table-container tfoot` as the selector (for `Two blocks.md`, one shot with `n` 0 and one with
+   `n` 1). Read each one: the columns are aligned, the totals show.
 
 Then `node $D close`, and the report.
 
 ### Rows (`Groceries.md`)
 
-1. **Checkbox.** `click 'tr.row .check' 0`. Expect: `[ ] | Bread` becomes `[x] | Bread`. Click
-   again, `diff`. Expect: no change.
+1. **Checkbox.** `click 'tr.row .check' 0`, `diff`. Expect: `[ ] | Bread` becomes `[x] | Bread`.
+   `click 'tr.row .check' 0` again, `diff`. Expect: no change.
 2. **Name, then Enter.** `click 'td[title="Bread"] .text'`, `key Mod+a`, `type 'Rye bread'`,
    `key Enter`. Expect: the new name; the name column of each row of the block is wider.
 3. **Amount.** `click 'tr.row td.cell .text' 4` (the amount of Milk), `key Mod+a`,
@@ -114,8 +117,8 @@ Then `node $D close`, and the report.
    Expect: no change.
 5. **Blur.** `click 'td[title="Cheese"] .text'`, `key Mod+a`, `type 'Brie'`, then
    `click '.cm-line' 0`. Expect: `Brie` in place of `Cheese`.
-6. **Enter with no edit.** Click a name cell, `key Enter`; click a category name, `key Enter`.
-   `diff`. Expect: no change. Then `click '.cm-line' 0`, `key Mod+z`, `diff`. Expect: `Cheese`
+6. **Enter with no edit.** `click 'td[title="Soap"] .text'`, `key Enter`,
+   `click 'tr.category .text' 0`, `key Enter`, `diff`. Expect: no change. Then `click '.cm-line' 0`, `key Mod+z`, `diff`. Expect: `Cheese`
    again, as before case 5. If the undo changes nothing, an Enter added an undo step.
 7. **Comment.** `click 'tr.row .markdown' 0`, `type '[[Plain|see]] **soon**'`, `key Enter`.
    Expect: the comment at the end of the line. In the table: a link with the text "see" and bold
@@ -125,8 +128,8 @@ Then `node $D close`, and the report.
 
 ### Categories (`Subscriptions.md`)
 
-1. **Escape on the group.** `click 'tr.category .text' 0` (it shows "No category"), type a name,
-   `key Escape`. Expect: no change: no category line on top.
+1. **Escape on the group.** `click 'tr.category .text' 0` (it shows "No category"), `key Mod+a`,
+   `type 'Home'`, `key Escape`. Expect: no change: no category line on top.
 2. **Enter with no edit on the group.** Click it, `key Enter`. Expect: no change; no
    `no-category-name:` line.
 3. **Rename the group.** Click it, `key Mod+a`, `type 'Personal'`, `key Enter`. Expect: a
@@ -148,8 +151,9 @@ Run this group before the menus: the indexes are those of the fixture.
    (the row of the second block onto the row of the first). Expect: no change: a row does not go
    to another table.
 
-If a `drag` stops with a timeout, a drag can stay open in the window: `click '.cm-line' 0` ends
-it. Then run the case once again, and say so in the report.
+If a `drag` stops with an error after it sent the mouse down, as a timeout, a drag can stay open
+in the window: `click '.cm-line' 0` ends it. Then run the case once again, and say so in the
+report.
 
 ### Menus and sort (`Trip.md`)
 
@@ -183,8 +187,9 @@ One case over five notes. Do not `mark` between the notes: `mark` once before th
 Fast pass: each `note` at once after the step before. Slow pass: `sleep 3` before each `note`.
 
 Expect: the four edits, each in its note: `Fast 1` (or `Slow 1`) in place of Soap, `Cab` in place
-of Taxi, `[x] | Domain`, `16` for Cinema. Then open each of the four notes again: the table shows
-the new value, and `diff` gives the same output (an open writes nothing).
+of Taxi, `[x] | Domain`, `16` for Cinema. Then `note` each of the four notes again, and `shot` it
+with the selector of its edited row, as `'td[title="Cab"]'`: the table shows the new value. After
+the last one, `diff`: the same output as before (an open writes nothing).
 
 ### Edit outside the table (`Trip.md`)
 
@@ -202,9 +207,19 @@ the new value, and `diff` gives the same output (an open writes nothing).
 
 ### Insert a block (`Plain.md`)
 
-1. `click '.cm-line' 2`, `key ArrowDown`, `key Enter`, then
-   `cli command id=budget-planner:insert`. Expect: the default block of the settings under the
-   text, and a table in place of it.
+1. `click '.cm-line' 3` (the empty last line), then `cli command id=budget-planner:insert`.
+   Expect: these lines under `A note with no table.`, and a table in place of them. The command
+   writes the text of the setting as it is, so the columns are not aligned:
+
+   ````
+   +```budget
+   +Category 1:
+   +	Rent       | 1000 | Comment
+   +	Communal Fees | 100
+   +Category 2:
+   +	Food    | 500
+   +```
+   ````
 
 ## The report
 
@@ -222,5 +237,4 @@ path. Say which cases did not run, and why. Say which steps of this skill were w
 | `obsidian reload`, or a reload of the window      | Native menus come back on macOS, and a native menu is not in the DOM.   | `open` for a clean state.                                         |
 | A screenshot with the raw CLI                     | A window behind another app gives an old picture, or `UnknownVizError`. | `shot`: it brings the window to the front first.                  |
 | `diff \| sed -n '/Plain/,…'`                      | A range that ends on a note name also ends on a comment with that name. | `diff <note>`.                                                    |
-| `set -- $(…)` in zsh                              | zsh does not split the words.                                           | `drive.js`, or `read x y <<< "$(…)"`.                             |
 | An `obsidian` command with no vault               | It goes to the vault of the user that was active last.                  | Each command through `drive.js`: it works in the test vault only. |

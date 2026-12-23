@@ -12,7 +12,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const SKILL = dirname(fileURLToPath(import.meta.url));
@@ -26,13 +26,14 @@ const PLUGIN_ID = 'budget-planner';
 
 const sleep = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 
-// The CLI picks the vault from the working directory. `/` is in no vault, so the CLI
-// takes the vault that was active last: use it only for the steps outside the test vault.
-const cli = (args, cwd = VAULT) => {
+// With `vault=`, a call goes to the test vault or fails with "Vault not found."; it never goes
+// to a vault of the user. Without it (`inVault` false), the CLI takes the vault active last.
+const cli = (args, inVault = true) => {
   // The client ignores SIGTERM: a call that hangs, as in a native drag, needs SIGKILL.
-  const options = { cwd, encoding: 'utf8', timeout: 20_000, killSignal: 'SIGKILL' };
-  const out = execFileSync('obsidian', args, options).trim();
-  if (out.startsWith('Error') || out.startsWith('The CLI is unable')) {
+  const options = { cwd: '/', encoding: 'utf8', timeout: 20_000, killSignal: 'SIGKILL' };
+  const vault = inVault ? [`vault=${basename(VAULT)}`] : [];
+  const out = execFileSync('obsidian', [...vault, ...args], options).trim();
+  if (/^(Error|The CLI is unable|Vault not found)/.test(out)) {
     throw new Error(`obsidian ${args[0]}: ${out}`);
   }
   return out;
@@ -97,8 +98,16 @@ const click = (selector, index, button = 'left') => {
 };
 
 const drag = (from, fromIndex, to, toIndex) => {
-  // A scroll to the target would move the source away from its coordinates.
-  const [x1, y1] = center(from, fromIndex);
+  // Scroll the point between the source and the target to the middle, so that both are in view.
+  evaluate(`(() => {
+    const a = ${find(from, fromIndex)}.getBoundingClientRect();
+    const b = ${find(to, toIndex)}.getBoundingClientRect();
+    const scroller = document.querySelector('.workspace-leaf.mod-active .cm-scroller');
+    const box = scroller.getBoundingClientRect();
+    scroller.scrollTop += (a.top + a.bottom + b.top + b.bottom) / 4 - (box.top + box.height / 2);
+    return true;
+  })()`);
+  const [x1, y1] = center(from, fromIndex, false);
   const [x2, y2] = center(to, toIndex, false);
   mouse('mouseMoved', x1, y1, 'none', 0);
   mouse('mousePressed', x1, y1);
@@ -112,15 +121,9 @@ const drag = (from, fromIndex, to, toIndex) => {
 const NAMED_KEYS = {
   Enter: { code: 'Enter', windowsVirtualKeyCode: 13, text: '\r' },
   Escape: { code: 'Escape', windowsVirtualKeyCode: 27 },
-  Tab: { code: 'Tab', windowsVirtualKeyCode: 9 },
-  Backspace: { code: 'Backspace', windowsVirtualKeyCode: 8 },
-  Delete: { code: 'Delete', windowsVirtualKeyCode: 46 },
-  ArrowUp: { code: 'ArrowUp', windowsVirtualKeyCode: 38 },
   ArrowDown: { code: 'ArrowDown', windowsVirtualKeyCode: 40 },
-  ArrowLeft: { code: 'ArrowLeft', windowsVirtualKeyCode: 37 },
-  ArrowRight: { code: 'ArrowRight', windowsVirtualKeyCode: 39 },
 };
-const MODIFIERS = { Alt: 1, Ctrl: 2, Mod: 4, Shift: 8 };
+const MODIFIERS = { Mod: 4, Shift: 8 };
 
 // Cmd+A and text in the editor of the note would replace the note: they go to a table field only.
 const assertInField = () => {
@@ -171,11 +174,21 @@ const type = (text, delayMs = 0) => {
   }
 };
 
-// A window behind another app does not paint, and its screenshot is old. `open -a` brings
-// Obsidian to the front, and Obsidian brings the window of a vault forward when it opens again.
+// A message to the main process of Obsidian about the test vault: `vault-open` opens its window,
+// or brings it forward when it is open; `vault-remove` takes it off the vault list.
+const ipc = (channel, inVault = true) =>
+  cli(
+    [
+      'eval',
+      `code=window.electron.ipcRenderer.sendSync('${channel}', ${JSON.stringify(VAULT)}, false)`,
+    ],
+    inVault
+  );
+
+// A window behind another app does not paint, and its screenshot is old.
 const focus = () => {
   execFileSync('open', ['-a', 'Obsidian']);
-  evaluate(`window.electron.ipcRenderer.sendSync('vault-open', ${JSON.stringify(VAULT)}, false)`);
+  ipc('vault-open');
   sleep(500);
 };
 
@@ -191,14 +204,9 @@ const waitFor = (check, what, ms = 20_000) => {
 };
 
 const ensureObsidian = () => {
+  execFileSync('open', ['-a', 'Obsidian']);
   try {
-    cli(['version'], '/');
-    return;
-  } catch {
-    execFileSync('open', ['-a', 'Obsidian']);
-  }
-  try {
-    waitFor(() => cli(['version'], '/'), 'the Obsidian CLI', 30_000);
+    waitFor(() => cli(['version'], false), 'the Obsidian CLI', 30_000);
   } catch {
     throw new Error(
       'The Obsidian CLI does not answer. Turn on Settings → General → Command line interface. ' +
@@ -215,13 +223,7 @@ const close = () => {
     // The test vault is not open.
   }
   try {
-    cli(
-      [
-        'eval',
-        `code=window.electron.ipcRenderer.sendSync('vault-remove', ${JSON.stringify(VAULT)})`,
-      ],
-      '/'
-    );
+    ipc('vault-remove', false);
   } catch {
     console.warn(
       'Obsidian has no other vault window open: remove the test vault from its vault list by hand.'
@@ -244,13 +246,7 @@ const open = () => {
   // On macOS Obsidian shows native menus by default, and a native menu is not in the DOM.
   writeFileSync(join(VAULT, '.obsidian', 'app.json'), JSON.stringify({ nativeMenus: false }));
 
-  const opened = cli(
-    [
-      'eval',
-      `code=window.electron.ipcRenderer.sendSync('vault-open', ${JSON.stringify(VAULT)}, false)`,
-    ],
-    '/'
-  );
+  const opened = ipc('vault-open', false);
   if (!opened.endsWith('true')) throw new Error(`Obsidian did not open the test vault: ${opened}`);
   waitFor(() => evaluate('app.workspace.layoutReady') === 'true', 'the test vault');
   if (evaluate(`!!app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}]`) !== 'true') {
@@ -304,8 +300,7 @@ const diff = (note) => {
 
 const shot = (file, selector, index) => {
   focus();
-  if (selector) evaluate(`(${find(selector, index)}.scrollIntoView({ block: 'center' }), true)`);
-  sleep(300);
+  if (selector) center(selector, index);
   console.info(cli(['dev:screenshot', `path=${file}`]));
 };
 
@@ -313,7 +308,6 @@ const [command, ...args] = process.argv.slice(2);
 const commands = {
   open, // build, write a new test vault, open it in Obsidian with the plugin on
   close, // close the test vault window and take it off Obsidian's vault list
-  path: () => console.info(VAULT), // the folder of the test vault
   note: () => console.info(cli(['open', `path=${args[0]}`])), // note: open Trip.md
   click: () => click(args[0], args[1]), // click <selector> [index]
   rclick: () => click(args[0], args[1], 'right'), // rclick <selector> [index]
