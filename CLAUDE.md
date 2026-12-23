@@ -45,6 +45,7 @@ Tests live in `tests/` and co-located with source (`*.test.ts`). Uses Vitest + T
 - `tests/changesAffectBlockStructure.test.ts`
 - `src/codeblocks/helpers/generateId.test.ts`
 - `src/codeblocks/ui/componets/Table/Editable/renderMarkdown.test.ts` (late render, rejected and throwing render, failure after cleanup, child component cleanup)
+- `src/codeblocks/ui/componets/Table/DragAndDrop/sortable.test.ts` (DOM put back before a move, drop at its own place, row group per table)
 - `tests/TableWidget.test.ts` (position lookup, blur-during-navigation writes, destroy flush, trailing newline, widget reuse)
 
 ## CI/CD
