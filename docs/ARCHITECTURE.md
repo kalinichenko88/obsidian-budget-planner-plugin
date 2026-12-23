@@ -15,7 +15,7 @@ The table and the note stay in sync in three steps:
 2. **Change.** A component calls an action. The action updates a store.
 3. **Write.** In the same call, the action calls `onTableChange`. `TableWidget` formats the store with `formatBudget` and replaces the whole block in the note with one CodeMirror transaction.
 
-A change outside every block whose added or removed text holds no code fence marker only maps the positions of the decorations. Any other change makes `tableExtension` build the decorations again, and parse each block again.
+A write of the table only maps the positions of the decorations. So does a change that touches no block and no line with a code fence marker. Any other change makes `tableExtension` build the decorations again, and parse each block again.
 
 ## Codemap
 
@@ -32,11 +32,11 @@ All the code of the table. It has three parts.
 - `tableExtension.ts` holds a `StateField` of decorations. It finds each block with `BUDGET_BLOCK_REGEX` and replaces the block with a `TableWidget`.
 - `TableWidget.ts` is the CodeMirror `WidgetType`. It mounts the Svelte `Table` and writes each change of the table to the note.
 - `constants.ts` holds the regex, `widgetChangeAnnotation`, and a registry of the `StateField` (`registerTableField`, `getTableField`). `tableExtension` imports `TableWidget`, so `TableWidget` gets the field from the registry, not from an import.
-- `helpers/changesAffectBlockStructure.ts` tells whether a transaction adds or removes a code fence marker.
+- `helpers/changesAffectBlockStructure.ts` tells whether a transaction changes a line that holds a code fence marker.
 
 A widget must stay the same object while its block is in the note. The callbacks of a mounted table point to their widget. The widget finds its block by the position of its DOM. When the DOM is not in the document, as when the user opens a different note, the widget finds the block by its own instance in the decoration set. Two rules keep the instance:
 
-- For a transaction that a widget dispatched, and for a change outside every block with no code fence marker, `tableExtension` only maps the positions of the decorations. A change inside a block builds them again, so the table shows an edit from outside it.
+- For a write of the table, and for a change that touches no block and no line with a code fence marker, `tableExtension` only maps the positions of the decorations. A change inside a block or at its edge builds them again, so the table shows an edit from outside it.
 - When `tableExtension` builds the decorations again, it keeps the old widget of a block when the old widget starts where the block starts now and holds the same text. `eq()` compares `src`, the block text of the widget, and the widget updates `src` on each write.
 
 **The data layer** changes the block text into data and back.
@@ -105,8 +105,8 @@ A component reads a store directly. It changes a store only through an action. `
   Check: grep `saveData|loadData|[lL]ocalStorage|sessionStorage|indexedDB` in `src/codeblocks/`.
 - **I-2.** Only `TableWidget.ts` calls `dispatch` on an `EditorView`. The insert command changes the note through the Obsidian `Editor`.
   Check: grep `dispatch\(` in `src/` except `src/codeblocks/TableWidget.ts`.
-- **I-3.** Each transaction that `TableWidget` dispatches has `widgetChangeAnnotation`.
-  A write of the table replaces the whole block, its fences too. Without the annotation, `tableExtension` would build the decorations again and replace the table that the user edits.
+- **I-3.** Each write of the table has `widgetChangeAnnotation`.
+  A write of the table replaces the whole block, its fences too. Without the annotation, `tableExtension` would build the decorations again and replace the table that the user edits. The newline that `ensureTrailingNewline` adds below the last block has no annotation: a mapped range would take the newline in. The build keeps the widget, because the text and the start of its block stay the same.
 - **I-4.** Only `actions.ts` changes a store.
   Check: grep `(store|Store|State)\.(update|set)\(|\$[A-Za-z]*(store|Store|State)[A-Za-z.]* *[-+*/]?=[^=]|bind:[a-z]+=\{\$` in `src/` except `src/codeblocks/ui/componets/Table/actions.ts`.
 - **I-5.** An action writes to the note before it returns: `actions.ts` has no timer, no debounce, no `await` and no `.then`.

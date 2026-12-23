@@ -1,5 +1,5 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vitest';
-import { EditorState, RangeSetBuilder, Transaction } from '@codemirror/state';
+import { EditorState, RangeSetBuilder, Transaction, type TransactionSpec } from '@codemirror/state';
 import type { StateField } from '@codemirror/state';
 import { Decoration, EditorView } from '@codemirror/view';
 import type { DecorationSet } from '@codemirror/view';
@@ -151,12 +151,18 @@ describe('TableWidget', () => {
       expect(findCurrentPosition(live, view)).toEqual({ from: 0, to: 50 });
     });
 
-    test('does not take the next range when posAtDOM lands before it', () => {
+    test('falls back to identity when posAtDOM lands before every range', () => {
       const widget = emptyWidget();
-      const { view } = mockView(decoSetOf([[emptyWidget(), 10, 50]]), { posAtDOM: 5 });
+      const { view } = mockView(
+        decoSetOf([
+          [emptyWidget(), 10, 50],
+          [widget, 60, 100],
+        ]),
+        { posAtDOM: 5 }
+      );
       setPrivate(widget, 'container', { isConnected: true });
 
-      expect(findCurrentPosition(widget, view)).toBeNull();
+      expect(findCurrentPosition(widget, view)).toEqual({ from: 60, to: 100 });
     });
 
     test('falls back to identity when posAtDOM throws', () => {
@@ -464,10 +470,8 @@ describe('TableWidget', () => {
       expect(dispatchMock).toHaveBeenCalledOnce();
       const call = dispatchMock.mock.calls[0][0];
       expect(call.changes).toEqual({ from: 50, insert: '\n' });
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const types = call.annotations.map((a: any) => a.type);
-      expect(types).toContain(constants.widgetChangeAnnotation);
-      expect(types).toContain(Transaction.addToHistory);
+      expect(call.annotations.type).toBe(Transaction.addToHistory);
+      expect(call.annotations.value).toBe(false);
     });
 
     test('does nothing when the block is not the last thing in the doc', () => {
@@ -548,5 +552,34 @@ describe('tableExtension widget reuse', () => {
 
     expect(widget.src).toBe(BLOCK.replace('Groceries', 'Grocery'));
     expect([...widget.rows.values()][0][0].name).toBe('Grocery');
+  });
+
+  test('shows a table for a block typed key by key', () => {
+    let state = buildState('');
+    for (const char of BLOCK) {
+      state = state.update({ changes: { from: state.doc.length, insert: char } }).state;
+    }
+
+    expect(widgetsOf(state.field(realTableField))).toHaveLength(1);
+  });
+
+  test('keeps the newline of ensureTrailingNewline out of the block', () => {
+    let state = buildState(BLOCK);
+    const [widget] = widgetsOf(state.field(realTableField));
+    const view = {
+      get state(): EditorState {
+        return state;
+      },
+      dispatch: (spec: TransactionSpec): void => {
+        state = state.update(spec).state;
+      },
+    };
+    setPrivate(widget, 'view', view);
+
+    ensureTrailingNewline(widget);
+
+    const iter = state.field(realTableField).iter();
+    expect(state.doc.toString()).toBe(`${BLOCK}\n`);
+    expect([iter.from, iter.to]).toEqual([0, BLOCK.length]);
   });
 });

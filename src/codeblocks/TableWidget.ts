@@ -180,9 +180,11 @@ export class TableWidget extends WidgetType {
     const pos = this.findCurrentPosition(this.view);
     if (pos && pos.to === this.view.state.doc.length) {
       try {
+        // No widgetChangeAnnotation: a mapped range would take the newline in,
+        // as a block replace is inclusive. tableExtension builds it again.
         this.view.dispatch({
           changes: { from: pos.to, insert: '\n' },
-          annotations: [Transaction.addToHistory.of(false), widgetChangeAnnotation.of(true)],
+          annotations: Transaction.addToHistory.of(false),
         });
       } catch {
         // view.dispatch may throw if CodeMirror has already torn down

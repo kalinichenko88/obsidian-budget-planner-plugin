@@ -50,15 +50,22 @@ describe('changesAffectBlockStructure', () => {
 
   test('returns false for typing inside a budget block (no fences)', () => {
     const doc = '```budget\nIncome:\n\tSalary | 5000\n```';
-    // Simulate changing "5000" to "6000" (positions 29-33)
-    const tr = createTr(doc, { from: 29, to: 33, insert: '6000' });
+    // Simulate changing "5000" to "6000" (positions 28-32)
+    const tr = createTr(doc, { from: 28, to: 32, insert: '6000' });
     expect(changesAffectBlockStructure(tr)).toBe(false);
   });
 
   test('returns false for adding a row without fences', () => {
     const doc = '```budget\nIncome:\n```';
-    const tr = createTr(doc, { from: 18, insert: '\tSalary | 5000\n' });
+    // Enter at the end of "Income:", then the row.
+    const tr = createTr(doc, { from: 17, insert: '\n\tSalary | 5000' });
     expect(changesAffectBlockStructure(tr)).toBe(false);
+  });
+
+  test('returns true when typing on the line of a fence', () => {
+    // Typing "budget" after "```" adds no fence, but it makes the block.
+    const tr = createTr('```\nIncome:\n```', { from: 3, insert: 'b' });
+    expect(changesAffectBlockStructure(tr)).toBe(true);
   });
 
   test('returns true when partial fence appears in deleted text', () => {
