@@ -113,7 +113,7 @@
     />
   </td>
 
-  <td class="cell" title={row.amountText}>
+  <td class="cell" title={row.amountText ?? String(row.amount)}>
     <Editable
       value={row.amount}
       onChange={(value) => setAmount(Number(value))}
