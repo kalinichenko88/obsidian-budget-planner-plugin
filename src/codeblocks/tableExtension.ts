@@ -49,15 +49,17 @@ function buildDeco(
   const builder = new RangeSetBuilder<Decoration>();
   const docText = state.doc.toString();
 
-  // Old widgets keyed by their post-change start. A deleted block maps to a
-  // point that comes before the block now starting there, so that block wins.
+  // Old widgets keyed by the post-change start of their block. Association 1
+  // puts text inserted at a block's start before the key; a mapped range keeps
+  // its start before that text. A deleted block maps to the key of the block
+  // that follows it and comes first, so the following block wins.
   const oldByFrom = new Map<number, TableWidget>();
   if (oldSet && changes) {
-    const iter = oldSet.map(changes).iter();
+    const iter = oldSet.iter();
     while (iter.value) {
       const w = (iter.value.spec as { widget?: unknown }).widget;
       if (w instanceof TableWidget) {
-        oldByFrom.set(iter.from, w);
+        oldByFrom.set(changes.mapPos(iter.from, 1), w);
       }
       iter.next();
     }

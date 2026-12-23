@@ -36,6 +36,7 @@ import { Component, editorInfoField } from 'obsidian';
 import type { MarkdownFileInfo } from 'obsidian';
 import { TableWidget } from '@/codeblocks/TableWidget';
 import { tableExtension } from '@/codeblocks/tableExtension';
+import { BudgetCodeParser } from '@/codeblocks/BudgetCodeParser';
 import * as constants from '@/codeblocks/constants';
 import type { TableCategories, TableRows } from '@/codeblocks/models';
 
@@ -552,6 +553,28 @@ describe('tableExtension widget reuse', () => {
 
     expect(widget.src).toBe(BLOCK.replace('Groceries', 'Grocery'));
     expect([...widget.rows.values()][0][0].name).toBe('Grocery');
+  });
+
+  test('keeps the instance when text is inserted right at the start of a block', () => {
+    // As a property that Obsidian adds to a note that starts with a table.
+    const state = buildState(`${BLOCK}\n`);
+    const [before] = widgetsOf(state.field(realTableField));
+
+    const next = state.update({ changes: { from: 0, insert: '---\ntags: x\n---\n' } }).state;
+
+    expect(widgetsOf(next.field(realTableField))[0]).toBe(before);
+  });
+
+  test('only maps the decorations for an edit outside every block', () => {
+    const state = buildState(`text\n\n${BLOCK}\n`);
+    const [before] = widgetsOf(state.field(realTableField));
+    const parseSpy = vi.spyOn(BudgetCodeParser.prototype, 'parse');
+
+    const next = state.update({ changes: { from: 0, insert: 'x' } }).state;
+
+    expect(widgetsOf(next.field(realTableField))[0]).toBe(before);
+    expect(parseSpy).not.toHaveBeenCalled();
+    parseSpy.mockRestore();
   });
 
   test('shows a table for a block typed key by key', () => {
