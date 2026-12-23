@@ -129,7 +129,9 @@ Then `node $D close`, and the report.
 2. **Name, then Enter.** `click 'td[title="Bread"] .text'`, `key Mod+a`, `type 'Rye bread'`,
    `key Enter`. Expect: the new name; the name column of each row of the block is wider.
 3. **Amount.** `click 'tr.row td.cell .text' 4` (the amount of Milk), `key Mod+a`,
-   `type '12.75'`, `key Enter`. Expect: `12.75`, written as a plain number.
+   `type '12.75'`, `key Enter`. Expect: `12.75`, written as a plain number. Then
+   `eval "[...document.querySelectorAll('.workspace-leaf.mod-active tr.row')][1].children[3].title"`.
+   Expect: `12.75`, the tooltip of the amount.
 4. **Escape.** `click 'td[title="Soap"] .text'`, `key Mod+a`, `type 'Shampoo'`, `key Escape`.
    Expect: no change.
 5. **Blur.** `click 'td[title="Cheese"] .text'`, `key Mod+a`, `type 'Brie'`, then

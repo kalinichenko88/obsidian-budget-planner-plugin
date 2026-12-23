@@ -29,7 +29,13 @@ Entertainment:
 - The comment is all the rest of the line after the amount, so you can use `|` in it, for example in `[[Note|alias]]`.
 - To put `|` in a name by hand, write `\|`. When you type `|` in the table, the plugin does this for you.
 - The table does not show any other line without `|`, for example a note to yourself. The plugin keeps such a line in the block, below the row or the category line above it. The line moves with that row or category. When you delete the row, the line stays. When you delete the category, the lines in it go too. For the "No category" group, the lines that are below none of its rows stay, at the top of the block. Empty lines go on the first change.
-- In the amount, the table reads only digits, `.` and `-`, and takes the number that they start with: `$1,234.5` is `1234.5`, and `12,50` is `1250`. When they start with no number, or with no amount, the table shows `0`. The one other form is that of a very large or a very small number, as `1e+21`. The note keeps the text of the amount as you typed it, as `$500` or `TBD`, until you give the row a different amount in the table. In place of an empty amount, the plugin writes `0`.
+- In the amount, the table reads the first number of the text, and `-` before it makes it negative. A hyphen between two letters does not: `Wi-Fi 30` is `30`. With no number, or with no amount, the table shows `0`. These rules do not follow the language of the app:
+  - With both `.` and `,`, the last of the two is the decimal mark: `1.234,56` and `1,234.56` are the same number.
+  - One dot is always the decimal mark: `1.200` is `1.2`.
+  - One comma separates thousands in the form `1,234` only. Else it is the decimal mark: `12,50` is `12.5`, and `0,125` is `0.125`.
+  - A repeated `.` or `,` separates thousands: `1.200.000`. A space or an apostrophe between a digit and three digits does too, when no `.` or `,` of the number comes before it: `1 234,56`.
+  - A `.` or a `,` right before the first digit starts the number: `.5` and `CHF .50` are `0.5`. After a letter, `₨` or `/` it does not: `Rs.500` and `S/.500` are `500`, and `CHF.50` is `50`.
+- The note keeps the text of the amount as you typed it, as `$500` or `TBD`, until you give the row a different amount in the table. In place of an empty amount, the plugin writes `0`. Point at an amount to see that text.
 
 ## Adding a new code block
 

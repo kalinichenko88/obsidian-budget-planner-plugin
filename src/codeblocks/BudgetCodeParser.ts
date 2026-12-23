@@ -30,12 +30,51 @@ export class BudgetCodeParser {
     return cell === '[x]' || cell === '[X]';
   }
 
+  // Reads the first number of the text. The rules are in docs/features.md and do
+  // not follow the language of the app: a synced note keeps its totals.
   protected parseAmount(text: string): number {
     // `toString()` gives this form for a very large or a very small number.
-    const isExponentForm = /^-?\d(\.\d+)?e[+-]\d+$/.test(text);
-    const amount = isExponentForm ? Number(text) : parseFloat(text.replaceAll(/[^\d.-]/g, ''));
+    if (/^-?\d(\.\d+)?e[+-]\d+$/.test(text)) {
+      const exponential = Number(text);
 
-    return Number.isFinite(amount) ? amount : 0;
+      return Number.isFinite(exponential) ? exponential : 0;
+    }
+
+    // A leading dot or comma starts the number, unless it ends a currency, as in
+    // `Rs.500`, `S/.500` or `₨.500`.
+    const start = text.search(/(?:(?<![\p{L}\p{M}₨/.,])[.,])?\d/u);
+
+    if (start === -1) {
+      return 0;
+    }
+
+    // A space or an apostrophe is part of the number only between a digit and
+    // three digits, and not after a `.` or a `,` of the number. The slice keeps
+    // a dot before the number out of that lookbehind.
+    const match =
+      /^[.,]?(?:[\d.,]|(?<=\d)(?<![.,]\d+)[\s'’](?=\d{3}(?!\d)))+/u.exec(text.slice(start))?.[0] ??
+      '';
+
+    const number = match.replaceAll(/[\s'’]/g, '').replace(/[.,]+$/, '');
+    const separators = number.match(/[.,]/g) ?? [];
+    const last = separators.at(-1);
+    // One dot is always decimal: the table writes `1.125` itself.
+    const isGrouping =
+      separators.every((separator) => {
+        return separator === last;
+      }) &&
+      (separators.length > 1 || /^[1-9]\d{0,2},\d{3}$/.test(number));
+    const decimalAt = last && !isGrouping ? number.lastIndexOf(last) : number.length;
+    const whole = number.slice(0, decimalAt).replaceAll(/[.,]/g, '');
+    const amount = Number(`${whole}.${number.slice(decimalAt + 1)}`);
+    // A hyphen between two letters is part of a word, as in `Wi-Fi 30`.
+    const isNegative = /−|(?<![\p{L}\p{M}])-|-(?!\p{L})/u.test(text.slice(0, start));
+
+    if (!Number.isFinite(amount)) {
+      return 0;
+    }
+
+    return isNegative ? -amount : amount;
   }
 
   public parse(): ParseReturn {
