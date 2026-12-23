@@ -2,6 +2,7 @@
 // Mouse and keys go through the Chrome DevTools Protocol, so the page gets trusted events.
 // Usage: node drive.js <command> [args]; the commands are at the end of this file.
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import {
   cpSync,
   existsSync,
@@ -12,14 +13,15 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { basename, dirname, join } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const SKILL = dirname(fileURLToPath(import.meta.url));
-const REPO = join(SKILL, '..', '..', '..');
+const REPO = resolve(SKILL, '..', '..', '..');
 const FIXTURES = join(SKILL, 'vault');
-// One fixed path, so Obsidian keeps one vault entry for every run and every checkout.
-const VAULT = join(realpathSync(tmpdir()), 'budget-planner-test-vault');
+// One vault per checkout: two sessions in two worktrees do not share it.
+const CHECKOUT = createHash('sha256').update(REPO).digest('hex').slice(0, 8);
+const VAULT = join(realpathSync(tmpdir()), `budget-planner-test-${CHECKOUT}`);
 // The notes as `mark` saw them: `diff` compares with them, so it shows one case only.
 const MARK = `${VAULT}-mark`;
 const PLUGIN_ID = 'budget-planner';
@@ -32,7 +34,18 @@ const cli = (args, inVault = true) => {
   // The client ignores SIGTERM: a call that hangs, as in a native drag, needs SIGKILL.
   const options = { cwd: '/', encoding: 'utf8', timeout: 20_000, killSignal: 'SIGKILL' };
   const vault = inVault ? [`vault=${basename(VAULT)}`] : [];
-  const out = execFileSync('obsidian', [...vault, ...args], options).trim();
+  let out;
+  try {
+    out = execFileSync('obsidian', [...vault, ...args], options).trim();
+  } catch (error) {
+    if (error.code === 'ENOENT') {
+      throw new Error(
+        'No `obsidian` command on PATH: in Obsidian, Settings → General → Command line interface, register it.',
+        { cause: error }
+      );
+    }
+    throw error;
+  }
   if (/^(Error|The CLI is unable|Vault not found)/.test(out)) {
     throw new Error(`obsidian ${args[0]}: ${out}`);
   }
@@ -42,11 +55,31 @@ const cli = (args, inVault = true) => {
 // Each eval checks first that it runs in the test vault, never in a vault of the user.
 const evaluate = (expression) => {
   const guard = `if (app.vault.adapter.basePath !== ${JSON.stringify(VAULT)}) throw new Error('not the test vault: ' + app.vault.adapter.basePath);`;
-  return cli(['eval', `code=(() => { ${guard} return (${expression}); })()`]).replace(/^=> ?/, '');
+  const out = cli(['eval', `code=(() => { ${guard} return (${expression}); })()`]);
+  // The CLI puts the console lines of the eval before its result or its error.
+  const at = out.search(/^(=>|Error)/m);
+  const result = at < 0 ? out : out.slice(at);
+  if (result.startsWith('Error')) throw new Error(`obsidian eval: ${result}`);
+  return result.replace(/^=> ?/, '');
 };
 
 const cdp = (method, params) =>
   cli(['dev:cdp', `method=${method}`, `params=${JSON.stringify(params)}`]);
+
+// A message to the main process of Obsidian about the test vault: `vault-open` opens its window,
+// or brings it forward when it is open; `vault-remove` takes it off the vault list. Without
+// `inVault`, the message goes through another open vault window, with no guard: it only names
+// the test vault.
+const ipc = (channel, inVault = true) =>
+  cli(
+    [
+      'eval',
+      `code=window.electron.ipcRenderer.sendSync('${channel}', ${JSON.stringify(VAULT)}, false)`,
+    ],
+    inVault
+  );
+
+const registered = () => cli(['vaults', 'verbose'], false).includes(VAULT);
 
 // The selector is looked up in the active note first, then in the whole window (menus).
 const find = (selector, index) => {
@@ -77,14 +110,16 @@ const center = (selector, index, scroll = true) => {
   for (let i = 0; i < 10; i++) {
     sleep(150);
     const now = evaluate(measure);
-    if (now === last) break;
+    if (now === last) {
+      const [x, y, ...hit] = now.split(' ');
+      if (hit.join(' ') !== 'hit') {
+        throw new Error(`${selector} #${index ?? 0} is covered at ${x},${y} by ${hit.join(' ')}`);
+      }
+      return [Number(x), Number(y)];
+    }
     last = now;
   }
-  const [x, y, ...hit] = last.split(' ');
-  if (hit.join(' ') !== 'hit') {
-    throw new Error(`${selector} #${index ?? 0} is covered at ${x},${y} by ${hit.join(' ')}`);
-  }
-  return [Number(x), Number(y)];
+  throw new Error(`${selector} #${index ?? 0} still moves after 1.5 s: ${last}`);
 };
 
 const mouse = (type, x, y, button = 'left', clickCount = 1) =>
@@ -128,19 +163,22 @@ const MODIFIERS = { Mod: 4, Shift: 8 };
 // Cmd+A and text in the editor of the note would replace the note: they go to a table field only.
 const assertInField = () => {
   const focus = evaluate(
-    "document.activeElement?.tagName + '.' + document.activeElement?.className"
+    "(document.activeElement?.closest('.table-container') ? 'field ' : '') + document.activeElement?.tagName + '.' + document.activeElement?.className"
   );
-  if (!focus.startsWith('INPUT.')) {
+  if (!focus.startsWith('field INPUT.')) {
     throw new Error(`the focus is in ${focus}, not in a table field: no keys sent`);
   }
 };
 
-// `Enter`, `Escape`, `Mod+a`, `Mod+Shift+z`. Mod is Cmd: the skill runs on macOS.
+// `Enter`, `Escape`, `ArrowDown`, a letter, `Mod+a`, `Mod+Shift+z`. Mod is Cmd: the skill runs on
+// macOS. A letter with no modifier is text, so it goes to a table field only, as `type` does.
 const key = (combo) => {
-  if (combo === 'Mod+a') assertInField();
   const parts = combo.split('+');
   const name = parts.pop();
-  const modifiers = parts.reduce((sum, m) => sum + (MODIFIERS[m] ?? 0), 0);
+  if (!NAMED_KEYS[name] && !/^[a-z]$/i.test(name)) throw new Error(`unknown key: ${name}`);
+  if (parts.some((m) => !MODIFIERS[m])) throw new Error(`unknown modifier in ${combo}`);
+  const modifiers = parts.reduce((sum, m) => sum + MODIFIERS[m], 0);
+  if (combo === 'Mod+a' || (!NAMED_KEYS[name] && !modifiers)) assertInField();
   const base = NAMED_KEYS[name] ?? {
     code: `Key${name.toUpperCase()}`,
     windowsVirtualKeyCode: name.toUpperCase().charCodeAt(0),
@@ -174,17 +212,6 @@ const type = (text, delayMs = 0) => {
   }
 };
 
-// A message to the main process of Obsidian about the test vault: `vault-open` opens its window,
-// or brings it forward when it is open; `vault-remove` takes it off the vault list.
-const ipc = (channel, inVault = true) =>
-  cli(
-    [
-      'eval',
-      `code=window.electron.ipcRenderer.sendSync('${channel}', ${JSON.stringify(VAULT)}, false)`,
-    ],
-    inVault
-  );
-
 // A window behind another app does not paint, and its screenshot is old.
 const focus = () => {
   execFileSync('open', ['-a', 'Obsidian']);
@@ -209,26 +236,27 @@ const ensureObsidian = () => {
     waitFor(() => cli(['version'], false), 'the Obsidian CLI', 30_000);
   } catch {
     throw new Error(
-      'The Obsidian CLI does not answer. Turn on Settings → General → Command line interface. ' +
-        'If it is on and ~/.obsidian-cli.sock is missing, quit Obsidian and open it again.'
+      'The Obsidian CLI does not answer. Check three things: Settings → General → Command line ' +
+        'interface is on; a vault window is open in Obsidian (the test vault opens from it); ' +
+        '~/.obsidian-cli.sock exists (if not, quit Obsidian and open it again).'
     );
   }
 };
 
 const close = () => {
+  if (!registered()) return;
   try {
     evaluate('(setTimeout(() => window.close(), 100), true)');
-    sleep(1500);
   } catch {
-    // The test vault is not open.
+    // The window of the test vault is not open.
   }
-  try {
-    ipc('vault-remove', false);
-  } catch {
-    console.warn(
-      'Obsidian has no other vault window open: remove the test vault from its vault list by hand.'
-    );
-  }
+  // `vault-remove` refuses while the window is open: ask until the window is gone. Until then,
+  // `open` must not delete the folder under the window.
+  waitFor(
+    () => ipc('vault-remove', false).endsWith('true'),
+    'Obsidian to close the test vault and take it off the vault list (it needs another vault window open)',
+    15_000
+  );
 };
 
 const open = () => {
@@ -298,10 +326,17 @@ const diff = (note) => {
   }
 };
 
+// Obsidian puts a relative path in the vault, and the next `open` deletes the vault.
 const shot = (file, selector, index) => {
   focus();
   if (selector) center(selector, index);
-  console.info(cli(['dev:screenshot', `path=${file}`]));
+  console.info(cli(['dev:screenshot', `path=${resolve(file)}`]));
+};
+
+// One call gives the errors since the call before: each group sees only its own.
+const errors = () => {
+  console.info(cli(['dev:errors']));
+  cli(['dev:errors', 'clear']);
 };
 
 const [command, ...args] = process.argv.slice(2);
@@ -314,10 +349,10 @@ const commands = {
   drag: () => drag(args[0], args[1], args[2], args[3]), // drag <selector> <index> <selector> <index>
   type: () => type(args[0], Number(args[1] ?? 0)), // type <text> [ms between keys]
   paste: () => (assertInField(), cdp('Input.insertText', { text: args[0] })), // paste <text>: in one input
-  key: () => key(args[0]), // key <Enter|Escape|Tab|Mod+a|Mod+z|...>
+  key: () => key(args[0]), // key <Enter|Escape|ArrowDown|letter|Mod+a|Mod+z|Mod+Shift+z>
   eval: () => console.info(evaluate(args[0])), // eval <expression>, in the test vault only
   shot: () => shot(args[0], args[1], args[2]), // shot <file.png> [selector] [index]: scroll to it
-  errors: () => console.info(cli(['dev:errors'])), // the JavaScript errors of the window
+  errors, // the JavaScript errors of the window since the last `errors`
   mark, // keep the notes as they are now: the next diff shows only what changed after it
   diff: () => diff(args[0]), // diff [note]: each note, or one, against the mark or fixture
   cli: () => console.info(cli(args)), // cli <obsidian command> [key=value...], in the test vault

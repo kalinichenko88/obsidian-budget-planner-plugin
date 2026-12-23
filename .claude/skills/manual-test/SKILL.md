@@ -19,37 +19,46 @@ the same trusted events as from a person. **The note on disk is the result.** Ea
 ## Before the run
 
 - macOS, and Obsidian 1.12 or later.
-- In Obsidian: **Settings → General → Command line interface** is on. If `open` says that the CLI
-  does not answer while the setting is on, `~/.obsidian-cli.sock` is gone: ask the user to quit
-  Obsidian and open it again.
-- `type`, `paste` and `key Mod+a` go only to a table field. With the focus anywhere else they stop
-  with an error that names the focused element: a click that missed its cell must not let
-  `Mod+a` and the text replace the whole note.
+- `npm install` has run in this checkout: `open` builds the plugin.
+- In Obsidian: **Settings → General → Command line interface** is on, and its `obsidian` command
+  is registered on PATH. If `open` says that the CLI does not answer while the setting is on,
+  `~/.obsidian-cli.sock` is gone: ask the user to quit Obsidian and open it again.
+- One vault window is open in Obsidian: the test vault opens from it, and `close` takes the test
+  vault off the vault list through it.
+- The language of the Obsidian app. The **Expect** lines are for English. In another language the
+  plugin writes the names of a new row and a new category, and the default block, from
+  `src/i18n/<language>.ts`: compare with those strings.
 - The test vault opens in its own window, and `open` and `shot` bring Obsidian to the front. Tell
-  the user not to type in Obsidian during the run. The vaults of the user stay as they are: each
-  eval stops when it is not in the test vault.
+  the user not to type in Obsidian during the run.
+
+The vaults of the user stay as they are. Each call to the test vault names it, and each eval
+checks that it runs there. Only `open` and `close` send one message through another vault window:
+the message opens the test vault, or takes it off the vault list. `type`, `paste`, a letter with
+no modifier and `key Mod+a` go only to a field of the table: with the focus anywhere else they stop
+with an error that names the focused element. A click that missed its cell must not let `Mod+a`
+and the text replace the whole note.
 
 ## Commands
 
 `D=.claude/skills/manual-test/drive.js`, then `node $D <command>`:
 
-| Command                              | What it does                                                                                                                                                                                                          |
-| ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `open`                               | Builds the plugin, writes a new vault from `vault/`, opens it with the plugin on. Run it again for a clean state.                                                                                                     |
-| `note <file>`                        | Opens a note of the test vault, as `note Trip.md`.                                                                                                                                                                    |
-| `click <selector> [n]`               | Left click on the center of match `n` (from 0). It looks in the active note first, then in the window (menus). It waits until the element stays still, and stops with an error when another element covers the point. |
-| `rclick <selector> [n]`              | Right click: opens the context menu.                                                                                                                                                                                  |
-| `drag <selector> <n> <selector> <m>` | Drags match `n` onto match `m`.                                                                                                                                                                                       |
-| `type <text> [ms]`                   | Types key by key. With `ms`, it waits that long after each key.                                                                                                                                                       |
-| `paste <text>`                       | Puts the whole text in with one input event: the fastest typing.                                                                                                                                                      |
-| `key <key>`                          | `Enter`, `Escape`, `ArrowDown`, a letter, or a letter with `Mod+` or `Mod+Shift+`: `Mod+a`, `Mod+z`, `Mod+Shift+z`.                                                                                                   |
-| `mark`                               | Keeps each note as it is now.                                                                                                                                                                                         |
-| `diff [note]`                        | Waits until Obsidian saved the open note, then shows what changed in each note (or one) since the last `mark`. Before the first `mark`, since the fixture. No output: nothing changed.                                |
-| `eval <expression>`                  | Runs JavaScript in the test vault window and prints the result.                                                                                                                                                       |
-| `errors`                             | The JavaScript errors of the window.                                                                                                                                                                                  |
-| `shot <file.png> [selector] [n]`     | Brings the window to the front, scrolls match `n` into view, takes a screenshot. Read the file.                                                                                                                       |
-| `cli <command> [key=value]`          | Any Obsidian CLI command in the test vault, as `cli command id=budget-planner:insert`.                                                                                                                                |
-| `close`                              | Closes the test vault window and takes it off the vault list of Obsidian.                                                                                                                                             |
+| Command                              | What it does                                                                                                                                                                                                                                                      |
+| ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `open`                               | Builds the plugin, writes a new vault from `vault/`, opens it with the plugin on. Run it again for a clean state.                                                                                                                                                 |
+| `note <file>`                        | Opens a note of the test vault, as `note Trip.md`.                                                                                                                                                                                                                |
+| `click <selector> [n]`               | Left click on the center of match `n` (from 0). It looks in the active note first, then in the window (menus). It waits until the element stays still. It stops with an error when the element still moves after 1.5 s, or when another element covers the point. |
+| `rclick <selector> [n]`              | Right click: opens the context menu.                                                                                                                                                                                                                              |
+| `drag <selector> <n> <selector> <m>` | Drags match `n` onto match `m`.                                                                                                                                                                                                                                   |
+| `type <text> [ms]`                   | Types key by key. With `ms`, it waits that long after each key.                                                                                                                                                                                                   |
+| `paste <text>`                       | Puts the whole text in with one input event: the fastest typing.                                                                                                                                                                                                  |
+| `key <key>`                          | `Enter`, `Escape`, `ArrowDown`, a letter, or a letter with `Mod+` or `Mod+Shift+`: `Mod+a`, `Mod+z`, `Mod+Shift+z`.                                                                                                                                               |
+| `mark`                               | Keeps each note as it is now.                                                                                                                                                                                                                                     |
+| `diff [note]`                        | Waits until Obsidian saved the open note, then shows what changed in each note (or one) since the last `mark`. Before the first `mark`, since the fixture. No output: nothing changed.                                                                            |
+| `eval <expression>`                  | Runs JavaScript in the test vault window and prints the result.                                                                                                                                                                                                   |
+| `errors`                             | The JavaScript errors of the window since the last `errors`.                                                                                                                                                                                                      |
+| `shot <file.png> [selector] [n]`     | Brings the window to the front, scrolls match `n` into view, takes a screenshot of the active note. A relative path starts at the current folder. Read the file.                                                                                                  |
+| `cli <command> [key=value]`          | Any Obsidian CLI command in the test vault, as `cli command id=budget-planner:insert`.                                                                                                                                                                            |
+| `close`                              | Closes the test vault window and takes it off the vault list of Obsidian. It stops with an error when the window does not close.                                                                                                                                  |
 
 Each Obsidian call stops after 20 seconds with an error.
 
@@ -74,13 +83,13 @@ To list the rows: `eval "[...document.querySelectorAll('.workspace-leaf.mod-acti
 
 ## The fixtures
 
-| Note               | What it has                                                                                                       |
-| ------------------ | ----------------------------------------------------------------------------------------------------------------- |
-| `Groceries.md`     | Text above and below the block; categories Food and Home; a checked row; a comment with `[[Recipes\|for pizza]]`. |
-| `Subscriptions.md` | Rows above the first category (the "No category" group); `Slack \| Pro`, a name with an escaped pipe.             |
-| `Two blocks.md`    | Two blocks in one note. Its first block has one category.                                                         |
-| `Trip.md`          | Three categories, for sort and drag and drop.                                                                     |
-| `Plain.md`         | No table.                                                                                                         |
+- `Groceries.md`: text above and below the block; categories Food and Home; a checked row; a
+  comment with `[[Recipes|for pizza]]`.
+- `Subscriptions.md`: rows above the first category (the "No category" group); the name
+  `Slack \| Pro`, written with the escaped pipe as in the note.
+- `Two blocks.md`: two blocks in one note. Its first block has one category.
+- `Trip.md`: three categories, for sort and drag and drop.
+- `Plain.md`: no table.
 
 Each fixture is as the plugin writes it. A write that changes nothing gives no `diff` output.
 
@@ -99,9 +108,10 @@ For each pass:
    shorter than the others, the plugin aligns the column again, and the other rows of the block
    change by spaces only. "No change" means no output. After each group: `node $D errors` gives
    `No errors captured.`
-3. After the last case, one `shot` per note with a table, `Plain.md` too, with
-   `.table-container tfoot` as the selector (for `Two blocks.md`, one shot with `n` 0 and one with
-   `n` 1). Read each one: the columns are aligned, the totals show.
+3. After the last case, for each note with a table, `Plain.md` too: `note` it, then `shot` it
+   with `.table-container tfoot` as the selector (for `Two blocks.md`, one shot with `n` 0 and one
+   with `n` 1). Give a path outside the test vault, as the scratchpad. Read each picture: the
+   columns are aligned, the totals show.
 
 Then `node $D close`, and the report.
 
@@ -229,12 +239,12 @@ path. Say which cases did not run, and why. Say which steps of this skill were w
 
 ## Common mistakes
 
-| Mistake                                           | What happens                                                            | Do this                                                           |
-| ------------------------------------------------- | ----------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| A `cat` or a `diff` of the note with another tool | Obsidian saves an edit about two seconds later: the file is old.        | `node $D diff`: it waits for the save.                            |
-| No `mark` before a case                           | The diff shows the changes of the earlier cases too.                    | `mark` before each case.                                          |
-| `click '.check'`                                  | It clicks the `#` header, and nothing changes.                          | `tr.row .check`.                                                  |
-| `obsidian reload`, or a reload of the window      | Native menus come back on macOS, and a native menu is not in the DOM.   | `open` for a clean state.                                         |
-| A screenshot with the raw CLI                     | A window behind another app gives an old picture, or `UnknownVizError`. | `shot`: it brings the window to the front first.                  |
-| `diff \| sed -n '/Plain/,…'`                      | A range that ends on a note name also ends on a comment with that name. | `diff <note>`.                                                    |
-| An `obsidian` command with no vault               | It goes to the vault of the user that was active last.                  | Each command through `drive.js`: it works in the test vault only. |
+| Mistake                                           | What happens                                                            | Do this                                                                                            |
+| ------------------------------------------------- | ----------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| A `cat` or a `diff` of the note with another tool | Obsidian saves an edit about two seconds later: the file is old.        | `node $D diff`: it waits for the save.                                                             |
+| No `mark` before a case                           | The diff shows the changes of the earlier cases too.                    | `mark` before each case.                                                                           |
+| `click '.check'`                                  | It clicks the `#` header, and nothing changes.                          | `tr.row .check`.                                                                                   |
+| Menus that are not in `.menu`                     | A native menu of macOS is not in the DOM.                               | `open` turns native menus off for the test vault: run it again after a change to the app settings. |
+| A screenshot with the raw CLI                     | A window behind another app gives an old picture, or `UnknownVizError`. | `shot`: it brings the window to the front first.                                                   |
+| `diff \| sed -n '/Plain/,…'`                      | A range that ends on a note name also ends on a comment with that name. | `diff <note>`.                                                                                     |
+| An `obsidian` command with no `vault=`            | It goes to the vault of the user that was active last.                  | Each command through `drive.js`: it names the test vault.                                          |
